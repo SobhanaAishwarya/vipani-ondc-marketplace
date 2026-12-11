@@ -1,21 +1,21 @@
 Copyright (c) 2026 Kantapalli Sobhana Aishwarya and the Vipani project team. All rights reserved.
 
-This repository and everything in it that was created for it (source code,
-documentation, designs, images and data) is the proprietary work of the
-copyright holder. It is published only so that it can be viewed as a portfolio
-and for evaluation.
+This repository is shared so that others can see the work and learn from it.
 
-NO LICENSE IS GRANTED. Without prior written permission from the copyright
-holder, you may not copy, modify, merge, publish, distribute, sublicense, sell,
-deploy, host, or otherwise use this work, in whole or in part, for any purpose,
-including commercial use and academic or project submission.
+YOU MAY
+  - read, run and study this code for personal learning;
+  - reuse small portions (for example a function, a snippet or an idea) in
+    your own work, provided you credit "Kantapalli Sobhana Aishwarya and the Vipani project team" with a link to
+    https://github.com/SobhanaAishwarya.
 
-Viewing this repository, and forking it through GitHub's own features, is
-allowed only to the extent the GitHub Terms of Service require. Any fork
-remains subject to this notice and grants no further rights.
+YOU MAY NOT, without prior written permission
+  - copy, republish or redistribute this project as a whole, or any
+    substantial part of it;
+  - present this work, or a lightly modified version of it, as your own,
+    including in academic, college or project submissions and portfolios;
+  - use it commercially, or deploy or host it as a service.
 
 Third-party libraries, datasets, fonts and images included here remain under
-their own licenses and are not claimed by this notice.
+their own licenses and are not covered by this notice.
 
-To request permission, contact the copyright holder via
-https://github.com/SobhanaAishwarya
+To ask for permission, contact the author via https://github.com/SobhanaAishwarya
