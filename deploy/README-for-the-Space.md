@@ -6,7 +6,7 @@ colorTo: indigo
 sdk: docker
 app_port: 7860
 pinned: false
-license: mit
+license: other
 ---
 
 # Vipani — Blockchain-AI Enhanced ONDC Implementation

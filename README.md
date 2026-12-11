@@ -489,3 +489,7 @@ No KPI, metric, test result, dataset row or transaction hash in this project is 
 
 Academic project, provided as-is for educational purposes. The credit-card fraud dataset
 belongs to the ULB Machine Learning Group and is subject to its own terms.
+
+---
+
+© 2026 Kantapalli Sobhana Aishwarya and the Vipani project team. All rights reserved. Shared for portfolio viewing only; copying, reuse or redistribution without written permission is not allowed. See [LICENSE](LICENSE).
