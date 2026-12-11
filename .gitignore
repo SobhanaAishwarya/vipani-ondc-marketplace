@@ -59,7 +59,6 @@ data/raw/
 
 # ------------------------------------------ superseded working copies
 _previous_version/
-"Claude outputs"/
 
 # ---------------------------------------------------------------- editors
 .vscode/
@@ -81,7 +80,6 @@ data/db_backups/
 data/review/
 scratchpad/
 _previous_version/
-Claude outputs/
 *.zip
 *.mp4
 frontend/js/_to_delete/

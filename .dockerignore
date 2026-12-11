@@ -26,7 +26,6 @@ scratchpad/
 _previous_version/
 *.zip
 *.mp4
-"Claude outputs"/
 frontend/js/_to_delete/
 frontend/pages/_image-review.html
 frontend/css/style.pre-redesign.css
