@@ -1,0 +1,24 @@
+{
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployedAt": "2026-11-05T13:54:20.270Z",
+  "deployer": "0xcCCAbc56e18E2fe880fd49fcc78C0AE6F5e2bA07",
+  "backendSigner": "0xcCCAbc56e18E2fe880fd49fcc78C0AE6F5e2bA07",
+  "backendSignerIsDeployer": true,
+  "contracts": {
+    "TrustRegistry": "0xeb3812Ea7679e238d61A25C6d4ed4aA74176dbc7",
+    "MarketplaceEscrow": "0xD62b93B5C0552dB5AFD00ED9dd280BC82804e052"
+  },
+  "explorer": {
+    "TrustRegistry": "https://sepolia.etherscan.io/address/0xeb3812Ea7679e238d61A25C6d4ed4aA74176dbc7",
+    "MarketplaceEscrow": "https://sepolia.etherscan.io/address/0xD62b93B5C0552dB5AFD00ED9dd280BC82804e052"
+  },
+  "gasUsed": {
+    "TrustRegistry": 9474198,
+    "MarketplaceEscrow": 12066961
+  },
+  "gasPriceGwei": 0.1,
+  "totalCostEth": 0.0021541159,
+  "compiler": "solc 0.8.37+commit.f401782d, optimizer on, 200 runs, evmVersion paris",
+  "NOTE": "These addresses are taken from build/contracts/*.json, which is what the backend reads. Earlier `truffle test` runs re-ran the migrations and deployed three further pairs; those are orphaned on Sepolia and are not used by anything. The test script now passes --migrations_directory ./test-no-migrations so this cannot recur."
+}

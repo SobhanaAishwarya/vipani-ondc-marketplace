@@ -1,0 +1,12 @@
+{
+  "network": "development",
+  "chainId": 1337,
+  "deployedAt": "2026-11-05T10:41:58.028Z",
+  "deployer": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
+  "backendSigner": "0x90F8bf6A479f320ead074411a4B0e7944Ea8c9C1",
+  "backendSignerIsDeployer": true,
+  "contracts": {
+    "TrustRegistry": "0x9b1f7F645351AF3631a656421eD2e40f2802E6c0",
+    "MarketplaceEscrow": "0x67B5656d60a809915323Bf2C40A8bEF15A152e3e"
+  }
+}

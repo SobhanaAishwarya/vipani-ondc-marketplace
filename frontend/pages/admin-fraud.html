@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order risk · Vipani admin</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div class="stack-lg">
+      <div>
+        <h1>Order risk</h1>
+        <p class="muted" style="max-width:66ch">Every order is scored before payment for the
+          probability that it will not complete. This is not a fraud score — the model was
+          trained on real delivery outcomes, and the dataset behind it carries no fraud label.</p>
+      </div>
+
+      <div class="grid grid-4" id="stats"></div>
+
+      <div class="split rail-sm">
+        <section class="stack-lg">
+          <div class="card">
+            <div class="panel-title"><h3>How orders were scored</h3></div>
+            <div id="bands"></div>
+          </div>
+
+          <div class="card">
+            <div class="panel-title"><h3>Orders held for review</h3></div>
+            <div id="alerts"></div>
+          </div>
+        </section>
+
+        <aside class="rail stack">
+          <div class="card" id="model"></div>
+          <div class="card sunk">
+            <h4>Reading these numbers</h4>
+            <p class="small muted" style="margin:0">A model that held nothing would look
+              perfect on accuracy alone, because almost every order completes. What matters
+              is how many of the orders it holds really do fail, against the rate for orders
+              in general.</p>
+            <a class="btn secondary small mt" href="/risk-sandbox.html">Try the model</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+const stat = (label, value, sub) => `
+  <div class="stat"><div class="label">${esc(label)}</div>
+  <div class="value">${value}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+
+/* Three bands, three meanings: cleared, worth a look, held. They get the
+   reserved status colours and never the categorical ones, and each carries its
+   own label so the colour is never the only thing saying which is which. */
+const BANDS = [
+  ["LOW", "Cleared", "var(--good-700)"],
+  ["MEDIUM", "Flagged for review", "var(--gold-500)"],
+  ["HIGH", "Held", "var(--bad-700)"],
+];
+
+async function load() {
+  if (!requireRole("ADMIN")) return;
+  $("#stats").innerHTML = `<div class="stat">${UI.skeletonLines(2)}</div>`.repeat(4);
+
+  try {
+    const [f, alerts, model] = await Promise.all([
+      api("/api/analytics/fraud"),
+      api("/api/fraud/alerts"),
+      api("/api/fraud/model-info"),
+    ]);
+
+    $("#stats").innerHTML = [
+      stat("Orders scored", fmt.number(f.orders_total)),
+      stat("Held for review", fmt.number(f.orders_flagged),
+           `${fmt.percent(f.flag_rate, 2)} of all orders`),
+      stat("Issues on allowed orders", fmt.number(f.disputes_on_allowed_orders),
+           `${fmt.percent(f.dispute_rate_on_allowed, 2)} of ${fmt.number(f.allowed_orders)}`),
+      stat("Average risk score", fmt.percent(f.average_fraud_probability, 2),
+           "across every prediction"),
+    ].join("");
+
+    const counts = BANDS.map(([key]) => f.by_risk_level[key] || 0);
+    const total = counts.reduce((a, b) => a + b, 0);
+    $("#bands").innerHTML = total ? `
+      <div class="stack">
+        ${BANDS.map(([key, label, colour], i) => `
+          <div>
+            <div class="spread small">
+              <span class="cluster"><i style="width:10px;height:10px;border-radius:3px;
+                background:${colour};display:inline-block"></i> ${esc(label)}</span>
+              <span class="tnum"><strong>${fmt.number(counts[i])}</strong>
+                <span class="muted">${fmt.percent(counts[i] / total, 1)}</span></span>
+            </div>
+            <div class="meter" style="margin-top:6px"><span
+              style="width:${(counts[i] / total) * 100}%;background:${colour}"></span></div>
+          </div>`).join("")}
+      </div>
+      <p class="small muted mt">Orders in the held band never reach the seller, and no
+        payment is taken for them.</p>`
+      : UI.empty({
+          title: "No orders scored yet",
+          text: "The gate runs on real orders, and none have been placed on this deployment.",
+        });
+
+    $("#alerts").innerHTML = alerts.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Order</th><th>Risk</th><th>Why</th><th>Raised</th></tr></thead>
+          <tbody>${alerts.slice(0, 40).map(a => `
+            <tr>
+              <td><a href="/order-detail.html?id=${a.order_id}">#${a.order_id}</a></td>
+              <td>${UI.riskBadge(a.risk_level, a.fraud_probability)}
+                <div class="small muted tnum">${(a.fraud_probability * 100).toFixed(1)}%</div></td>
+              <td class="small">${esc(a.message)}</td>
+              <td class="small muted">${fmt.relative(a.created_at)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`
+      : UI.empty({
+          title: "Nothing held",
+          text: "No order has been held for review on this deployment.",
+        });
+
+    $("#model").innerHTML = `
+      <div class="panel-title"><h3>The model</h3>
+        ${model.loaded ? `<span class="badge green">In use</span>`
+                       : `<span class="badge red">Fallback</span>`}</div>
+      <dl class="kv small">
+        <dt>Version</dt><dd class="mono" style="font-size:.72rem">${esc(model.model_version)}</dd>
+        <dt>Predicts</dt><dd>${esc(model.predicts || "—")}</dd>
+        <dt>Features</dt><dd class="tnum">${model.feature_count}</dd>
+        <dt>Calibrated</dt><dd>${model.probability_calibrated ? "yes, isotonic" : "no"}</dd>
+        ${model.high_risk_threshold !== null ? `
+          <dt>Hold above</dt><dd class="tnum">${(model.high_risk_threshold * 100).toFixed(1)}%</dd>
+          <dt>Review above</dt><dd class="tnum">${(model.medium_risk_threshold * 100).toFixed(1)}%</dd>` : ""}
+      </dl>
+      <p class="small muted mt">${esc(model.trained_on || "")}</p>`;
+  } catch (err) {
+    $("#stats").innerHTML = UI.error(err.message);
+  }
+}
+load();
+</script>
+</body>
+</html>

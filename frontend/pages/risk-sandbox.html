@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk sandbox · Vipani admin</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div class="stack-lg">
+      <div>
+        <h1>Risk sandbox</h1>
+        <p class="muted" style="max-width:66ch">Score a hypothetical order against the live
+          model. Nothing here is saved and no order is created — it exists so the gate's
+          behaviour can be examined rather than taken on trust.</p>
+      </div>
+
+      <div class="split rail-md">
+        <form class="card stack" id="form">
+          <div class="row-tight" id="presets"></div>
+
+          <div class="row">
+            <div class="grow"><label for="order_value">Order value</label>
+              <input type="number" id="order_value" min="1" step="0.01" value="2499"></div>
+            <div class="grow"><label for="item_count">Items in the order</label>
+              <input type="number" id="item_count" min="1" max="1000" value="1"></div>
+          </div>
+
+          <div class="row">
+            <div class="grow"><label for="avg_item_price">Average item price</label>
+              <input type="number" id="avg_item_price" min="1" step="0.01" value="2499"></div>
+            <div class="grow"><label for="category_mean_price">Category average price</label>
+              <input type="number" id="category_mean_price" min="0" step="0.01" value="2200">
+              <p class="hint">0 if the category is unknown.</p></div>
+          </div>
+
+          <div class="row">
+            <div class="grow"><label for="hour_of_day">Hour of day</label>
+              <input type="number" id="hour_of_day" min="0" max="23" value="15"></div>
+            <div class="grow"><label for="day_of_week">Day of week</label>
+              <select id="day_of_week">
+                <option value="0">Monday</option><option value="1">Tuesday</option>
+                <option value="2" selected>Wednesday</option><option value="3">Thursday</option>
+                <option value="4">Friday</option><option value="5">Saturday</option>
+                <option value="6">Sunday</option>
+              </select></div>
+          </div>
+
+          <div class="row">
+            <div class="grow"><label for="seller_prior_orders">Seller's previous orders</label>
+              <input type="number" id="seller_prior_orders" min="0" value="800"></div>
+            <div class="grow"><label for="seller_prior_failure_rate">Seller's failure rate</label>
+              <input type="number" id="seller_prior_failure_rate" min="0" max="1" step="0.001" value="0.01">
+              <p class="hint">Share that did not complete, 0 to 1.</p></div>
+          </div>
+
+          <div class="row">
+            <div class="grow"><label for="category_prior_failure_rate">Category failure rate</label>
+              <input type="number" id="category_prior_failure_rate" min="0" max="1" step="0.001" value="0.02"></div>
+            <div class="grow"><label for="buyer_prior_orders">Buyer's previous orders</label>
+              <input type="number" id="buyer_prior_orders" min="0" value="6"></div>
+          </div>
+
+          <button class="btn" type="submit" id="run">Score this order</button>
+        </form>
+
+        <aside class="rail stack">
+          <div class="card" id="result">
+            ${""}
+          </div>
+          <div class="card sunk" id="model"></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+/* Three scenarios drawn from the shape of the training data, so the sandbox
+   starts somewhere realistic rather than at zeros. */
+const PRESETS = {
+  "Ordinary order": {
+    order_value: 2499, item_count: 1, avg_item_price: 2499, category_mean_price: 2200,
+    hour_of_day: 15, day_of_week: 2, seller_prior_orders: 800,
+    seller_prior_failure_rate: 0.01, category_prior_failure_rate: 0.02, buyer_prior_orders: 6,
+  },
+  "Unknown seller": {
+    order_value: 5400, item_count: 3, avg_item_price: 1800, category_mean_price: 1600,
+    hour_of_day: 22, day_of_week: 5, seller_prior_orders: 1,
+    seller_prior_failure_rate: 0.12, category_prior_failure_rate: 0.04, buyer_prior_orders: 0,
+  },
+  "Poor record, odd price": {
+    order_value: 90000, item_count: 30, avg_item_price: 3000, category_mean_price: 400,
+    hour_of_day: 3, day_of_week: 6, seller_prior_orders: 4,
+    seller_prior_failure_rate: 0.55, category_prior_failure_rate: 0.09, buyer_prior_orders: 0,
+  },
+};
+
+const FIELDS = ["order_value", "item_count", "avg_item_price", "category_mean_price",
+                "hour_of_day", "day_of_week", "seller_prior_orders",
+                "seller_prior_failure_rate", "category_prior_failure_rate", "buyer_prior_orders"];
+
+$("#presets").innerHTML = Object.keys(PRESETS).map((name, i) =>
+  `<button type="button" class="chip ${i === 0 ? "on" : ""}" data-preset="${esc(name)}">${esc(name)}</button>`).join("");
+
+$$("[data-preset]").forEach(button =>
+  button.addEventListener("click", () => {
+    $$("[data-preset]").forEach(b => b.classList.remove("on"));
+    button.classList.add("on");
+    const preset = PRESETS[button.dataset.preset];
+    FIELDS.forEach(f => { $("#" + f).value = preset[f]; });
+    run();
+  }));
+
+async function run() {
+  const host = $("#result");
+  host.innerHTML = UI.loading("Scoring…");
+  const body = {};
+  FIELDS.forEach(f => { body[f] = Number($("#" + f).value); });
+
+  try {
+    const r = await api("/api/fraud/predict", { method: "POST", body });
+    const pct = (r.risk_probability * 100).toFixed(2);
+    const tone = { HIGH: "bad", MEDIUM: "gold", LOW: "good" }[r.risk_level];
+    const verdict = { HOLD: "This order would be held for review",
+                      REVIEW: "This order would be allowed, with a warning",
+                      ALLOW: "This order would go straight through" }[r.decision];
+
+    host.innerHTML = `
+      <div class="spread">
+        <h3 style="margin:0">Result</h3>
+        ${UI.riskBadge(r.risk_level, r.risk_probability)}
+      </div>
+      <div style="font-family:var(--font-display);font-size:var(--step-4);font-weight:680;
+                  letter-spacing:-.03em;margin:var(--space-3) 0 2px">${pct}%</div>
+      <p class="small muted">modelled chance this order does not complete</p>
+      <div class="meter mt"><span style="width:${Math.min(100, r.risk_probability * 100)}%;
+        background:var(--${tone}-700, var(--brand-700))"></span></div>
+      <p class="mt" style="font-weight:540">${esc(verdict)}</p>
+      ${r.reasons.length ? `
+        <h4 class="mt">What stood out</h4>
+        <ul class="small muted">${r.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      <p class="small faint mt">Thresholds: hold above ${(r.threshold_high * 100).toFixed(1)}%,
+        warn above ${(r.threshold_medium * 100).toFixed(1)}%.</p>`;
+  } catch (err) {
+    host.innerHTML = UI.error(err.message);
+  }
+}
+
+async function loadModel() {
+  try {
+    const model = await api("/api/fraud/model-info");
+    $("#model").innerHTML = `
+      <h4>The model</h4>
+      <dl class="kv small">
+        <dt>Version</dt><dd class="mono" style="font-size:.72rem">${esc(model.model_version)}</dd>
+        <dt>Predicts</dt><dd>${esc(model.predicts || "—")}</dd>
+        <dt>Features</dt><dd class="tnum">${model.feature_count}</dd>
+        <dt>Calibrated</dt><dd>${model.probability_calibrated ? "yes, isotonic" : "no"}</dd>
+      </dl>
+      <p class="small muted mt" style="margin-bottom:0">${esc(model.trained_on || "")}</p>`;
+  } catch { $("#model").innerHTML = ""; }
+}
+
+$("#form").addEventListener("submit", (e) => { e.preventDefault(); run(); });
+
+if (requireRole("ADMIN")) { loadModel(); run(); }
+</script>
+</body>
+</html>

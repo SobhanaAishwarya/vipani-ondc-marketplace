@@ -1,24 +1,91 @@
-__pycache__/
-*.pyc
+# ---------------------------------------------------------------- secrets
 .env
-node_modules/
-artifacts/
-cache/
-.venv/
-*.db
-.pytest_cache/
-.coverage
-htmlcov/
-# Ephemeral local-chain deployment records — regenerate with
-# `npx hardhat run scripts/deploy.js --network localhost`. Once deployed for
-# real to Sepolia, deployments/sepolia.json is worth committing deliberately
-# (git add -f) since those addresses are persistent, not throwaway.
-deployments/
+.env.local
+.env.*
+*.pem
+*.key
+secrets.json
 
-# Frontend
-frontend/dist/
-frontend/.env.local
-frontend/node_modules/.tmp/
-frontend/test-results/
-frontend/playwright-report/
-frontend/blob-report/
+# --------------------------------------------------------------- python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# ------------------------------------------------------------------ node
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# ------------------------------------------------------------ blockchain
+# Build artefacts ARE committed: they carry the deployed Sepolia addresses and
+# ABIs the backend reads at startup. They contain no keys - only public data.
+!blockchain/build/.gitkeep
+
+# ------------------------------------------------------------- database
+*.db
+*.sqlite
+*.sqlite3
+# The seeded catalogue (3.9 MB) IS committed: the public deployment has
+# no other way to obtain it, and it carries no secrets.
+!backend/ondc.db
+
+# ------------------------------------------------- large ML artefacts
+# The dataset is ~98 MB; download it with ml/fraud_detection/download_dataset.py
+ml/datasets/*.csv
+ml/models/*.joblib
+!ml/datasets/.gitkeep
+!ml/models/.gitkeep
+
+# ------------------------------------------------- downloaded datasets
+# ~147 MB of published CSVs. Never committed: backend/scripts/seed.py fetches
+# each one from its published URL and checksums it, so the repository carries
+# the provenance record (data/metadata/) rather than the files themselves.
+data/raw/
+!data/raw/.gitkeep
+
+# ------------------------------------------------------------- media
+# Recordings and screenshots are build output, not source.
+*.mp4
+*.mov
+*.webm
+
+# ------------------------------------------ superseded working copies
+_previous_version/
+"Claude outputs"/
+
+# ---------------------------------------------------------------- editors
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ------------------------------------------------- excluded from deployment
+# Training data and the 92 MB model: GitHub rejects large files, and Render's
+# free tier has 512 MB of RAM, which a loaded forest would exhaust. The
+# fraud service falls back to its documented rule-based score without them.
+ml/datasets/
+ml/models/
+node_modules/
+blockchain/node_modules/
+data/image_cache/
+data/db_backups/
+data/review/
+scratchpad/
+_previous_version/
+Claude outputs/
+*.zip
+*.mp4
+frontend/js/_to_delete/
+frontend/pages/_image-review.html
+
+# stray empty repo created by GitHub Desktop in the wrong place
+vipani/

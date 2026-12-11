@@ -1,5 +1,41 @@
-streamlit
-pandas
-numpy
-scikit-learn
-plotly
+# Blockchain-AI Enhanced ONDC - Python dependencies
+# Install with:  python -m pip install -r requirements.txt
+
+# --- web framework -----------------------------------------------------------
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.8
+pydantic-settings>=2.4
+email-validator>=2.2
+python-multipart>=0.0.9
+
+# --- database ----------------------------------------------------------------
+SQLAlchemy>=2.0
+# PostgreSQL / MySQL drivers for the production configuration
+psycopg2-binary>=2.9
+PyMySQL>=1.1
+
+# --- authentication and cryptography -----------------------------------------
+PyJWT>=2.9
+bcrypt>=4.2
+
+# --- machine learning --------------------------------------------------------
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.4,<2      # upper bound: a major bump can break loading the saved model
+imbalanced-learn>=0.12
+xgboost>=2.1
+joblib>=1.4,<2            # the fraud model is a joblib bundle; keep the reader compatible
+matplotlib>=3.8
+seaborn>=0.13
+
+# --- blockchain --------------------------------------------------------------
+web3>=6.20,<8             # v6 and v7 differ; the client carries shims for both, not for v8
+eth-account>=0.11
+
+# --- configuration -----------------------------------------------------------
+python-dotenv>=1.0
+
+# --- testing -----------------------------------------------------------------
+pytest>=8.3
+httpx>=0.27

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+
+  <div class="spread mb-lg" style="align-items:flex-end">
+    <div>
+      <h1 id="page-title" style="margin-bottom:4px">Explore</h1>
+      <p class="muted" id="result-count">&nbsp;</p>
+    </div>
+    <div class="cluster hide-sm">
+      <label for="sort" class="small muted" style="margin:0">Sort</label>
+      <select id="sort" style="width:auto">
+        <option value="popular">Most ordered</option>
+        <option value="relevance">Best seller record</option>
+        <option value="price_asc">Price: low to high</option>
+        <option value="price_desc">Price: high to low</option>
+        <option value="newest">Newest</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn secondary block only-sm mb" id="filter-toggle" aria-expanded="false">
+    Filters &amp; sorting
+  </button>
+
+  <div class="split rail-left">
+    <aside class="rail" id="filters">
+      <form class="stack" id="filter-form">
+        <div>
+          <label for="q">Search</label>
+          <input type="search" id="q" placeholder="What are you looking for?">
+        </div>
+        <div>
+          <label for="category">Category</label>
+          <select id="category"><option value="">All categories</option></select>
+        </div>
+        <div>
+          <label>Price</label>
+          <div class="row-tight">
+            <input type="number" id="min-price" placeholder="Min" min="0" style="width:calc(50% - 4px)">
+            <input type="number" id="max-price" placeholder="Max" min="0" style="width:calc(50% - 4px)">
+          </div>
+          <p class="hint">Listings keep the currency they were priced in.</p>
+        </div>
+        <div>
+          <label for="min-trust">Seller record</label>
+          <select id="min-trust">
+            <option value="">Any seller</option>
+            <option value="50">Fair and above</option>
+            <option value="70">Very good and above</option>
+            <option value="85">Excellent only</option>
+          </select>
+        </div>
+        <div class="only-sm">
+          <label for="sort-sm">Sort</label>
+          <select id="sort-sm">
+            <option value="popular">Most ordered</option>
+            <option value="relevance">Best seller record</option>
+            <option value="price_asc">Price: low to high</option>
+            <option value="price_desc">Price: high to low</option>
+            <option value="newest">Newest</option>
+          </select>
+        </div>
+        <div class="row">
+          <button class="btn" type="submit">Apply</button>
+          <button class="btn ghost" type="button" id="clear">Clear</button>
+        </div>
+      </form>
+    </aside>
+
+    <div>
+      <div class="row-tight mb" id="active-filters"></div>
+      <div class="grid-products" id="results"></div>
+      <div class="cluster mt-lg" id="pager" style="justify-content:center"></div>
+
+      <section class="section" id="recs-section" hidden>
+        <div class="section-head">
+          <div><h2>Picked for you</h2><p>Based on what you have been looking at.</p></div>
+        </div>
+        <div class="grid-products" id="recs"></div>
+      </section>
+    </div>
+  </div>
+
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+const params = new URLSearchParams(location.search);
+let page = Number(params.get("page") || 1);
+
+function currentFilters() {
+  return {
+    q: $("#q").value.trim(),
+    category: $("#category").value,
+    min_price: $("#min-price").value,
+    max_price: $("#max-price").value,
+    min_trust: $("#min-trust").value,
+    sort: $("#sort").value,
+  };
+}
+
+function writeUrl(filters) {
+  const search = new URLSearchParams();
+  Object.entries(filters).forEach(([k, v]) => { if (v) search.set(k, v); });
+  if (page > 1) search.set("page", page);
+  history.replaceState(null, "", `${location.pathname}${search.toString() ? "?" + search : ""}`);
+}
+
+async function loadCategories() {
+  try {
+    const rows = await api("/api/products/categories/summary", { auth: false });
+    $("#category").innerHTML = `<option value="">All categories</option>` +
+      rows.map(c => `<option value="${esc(c.category)}">${esc(c.category)} (${fmt.compact(c.products)})</option>`).join("");
+    $("#category").value = params.get("category") || "";
+  } catch { /* the filter simply stays as "all" */ }
+}
+
+function paintActiveFilters(filters) {
+  const labels = {
+    q: v => `“${v}”`, category: v => v, min_price: v => `from ${v}`,
+    max_price: v => `up to ${v}`, min_trust: v => `seller record ${v}+`,
+  };
+  const chips = Object.entries(filters)
+    .filter(([k, v]) => v && labels[k])
+    .map(([k, v]) => `<button class="chip on" data-drop="${k}">${esc(labels[k](v))} ✕</button>`);
+  $("#active-filters").innerHTML = chips.join("");
+  $$("#active-filters [data-drop]").forEach(button =>
+    button.addEventListener("click", () => {
+      const map = { q: "#q", category: "#category", min_price: "#min-price",
+                    max_price: "#max-price", min_trust: "#min-trust" };
+      $(map[button.dataset.drop]).value = "";
+      page = 1; load();
+    }));
+}
+
+async function load() {
+  const host = $("#results");
+  const filters = currentFilters();
+  writeUrl(filters);
+  paintActiveFilters(filters);
+  host.innerHTML = UI.skeletonCards(8);
+
+  const search = new URLSearchParams({ page, page_size: 24 });
+  Object.entries(filters).forEach(([k, v]) => { if (v) search.set(k, v); });
+
+  try {
+    const data = await api(`/api/products?${search}`, { auth: false });
+    $("#result-count").textContent = data.total
+      ? `${fmt.number(data.total)} ${data.total === 1 ? "listing" : "listings"}`
+      : "No listings match these filters";
+    $("#page-title").textContent = filters.category || (filters.q ? `Results for “${filters.q}”` : "Explore");
+
+    host.innerHTML = data.items.length
+      ? data.items.map(p => UI.productCard(p)).join("")
+      : UI.empty({
+          title: "Nothing matched",
+          text: "Try fewer filters, or a different search term.",
+          action: '<button class="btn secondary" id="clear-from-empty">Clear filters</button>',
+        });
+    const clearFromEmpty = $("#clear-from-empty");
+    if (clearFromEmpty) clearFromEmpty.addEventListener("click", () => $("#clear").click());
+    UI.bindQuickAdd(host);
+
+    const pages = Math.ceil(data.total / data.page_size);
+    $("#pager").innerHTML = pages > 1 ? `
+      <button class="btn secondary small" id="prev" ${page <= 1 ? "disabled" : ""}>Previous</button>
+      <span class="small muted">Page ${page} of ${fmt.number(pages)}</span>
+      <button class="btn secondary small" id="next" ${page >= pages ? "disabled" : ""}>Next</button>` : "";
+    const prev = $("#prev"), next = $("#next");
+    if (prev) prev.addEventListener("click", () => { page--; load(); scrollTo(0, 0); });
+    if (next) next.addEventListener("click", () => { page++; load(); scrollTo(0, 0); });
+  } catch (err) {
+    host.innerHTML = UI.error(err.message);
+  }
+}
+
+async function loadRecommendations() {
+  if (!Session.isAuthed || Session.role !== "BUYER") return;
+  try {
+    const data = await api("/api/recommendations?top_n=4");
+    if (!data.items.length) return;
+    $("#recs-section").hidden = false;
+    $("#recs").innerHTML = data.items.map(i => UI.productCard(i, { reason: i.reason })).join("");
+    UI.bindQuickAdd($("#recs"));
+  } catch { /* never load-bearing */ }
+}
+
+// restore state from the URL so a filtered view can be shared or bookmarked
+["q", "category", "min-price", "max-price", "min-trust", "sort"].forEach(id => {
+  const key = id.replaceAll("-", "_");
+  const value = params.get(key);
+  if (value) $("#" + id).value = value;
+});
+
+/* On a phone the filter panel would otherwise fill the first screen before a
+   single product appears, so it starts closed and opens on demand. */
+$("#filter-toggle").addEventListener("click", (e) => {
+  const open = $("#filters").classList.toggle("open");
+  e.currentTarget.setAttribute("aria-expanded", String(open));
+});
+
+$("#filter-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  page = 1;
+  $("#filters").classList.remove("open");
+  load();
+});
+$("#clear").addEventListener("click", () => {
+  ["q", "category", "min-price", "max-price", "min-trust"].forEach(id => { $("#" + id).value = ""; });
+  page = 1; load();
+});
+$("#sort").addEventListener("change", () => { page = 1; load(); });
+$("#sort-sm").addEventListener("change", () => { $("#sort").value = $("#sort-sm").value; page = 1; load(); });
+
+loadCategories().then(load);
+loadRecommendations();
+</script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <h1>Checkout</h1>
+  <div class="stepper mb-lg" id="steps"></div>
+  <div id="stage"></div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+/* Checkout in three stages: where it goes, what it costs, and paying for it.
+   Payment is the last thing that happens, and MetaMask only appears when there
+   is actually something to sign - nobody is asked to connect a wallet to look
+   at their own basket. */
+let lines = [];
+let stage = 1;
+let placed = [];        // { order, fraud, approved, escrow, message }
+
+function paintSteps() {
+  const labels = ["Delivery", "Review", "Payment"];
+  $("#steps").innerHTML = labels.map((label, i) => {
+    const n = i + 1;
+    const state = stage > n ? "done" : stage === n ? "now" : "";
+    return `<span class="step ${state}"><span class="dot">${stage > n ? "✓" : n}</span>${esc(label)}</span>`
+      + (i < labels.length - 1 ? `<span class="bar ${stage > n ? "done" : ""}"></span>` : "");
+  }).join("");
+}
+
+function totalsByCurrency(rows) {
+  const totals = {};
+  rows.forEach(({ product, qty }) => {
+    const code = product.currency || "INR";
+    totals[code] = (totals[code] || 0) + product.price * qty;
+  });
+  return totals;
+}
+
+function summaryCard() {
+  const totals = totalsByCurrency(lines);
+  return `
+    <div class="card">
+      <h3>Order summary</h3>
+      ${lines.map(({ product, qty }) => `
+        <div class="spread" style="padding:10px 0;border-bottom:1px solid var(--border)">
+          <div class="cluster grow">
+            <div style="width:46px;height:46px;border-radius:9px;overflow:hidden;flex:none">
+              ${productThumb(product)}
+            </div>
+            <div class="grow">
+              <div class="clamp-2 small" style="font-weight:540">${esc(product.name)}</div>
+              <div class="small muted">${esc(product.seller_name || "")} · qty ${qty}</div>
+            </div>
+          </div>
+          <strong class="small">${fmt.money(product.price * qty, product.currency)}</strong>
+        </div>`).join("")}
+      <div class="spread mt">
+        <strong>Total</strong>
+        <strong>${Object.entries(totals).map(([c, v]) => fmt.money(v, c)).join(" · ")}</strong>
+      </div>
+      ${Object.keys(totals).length > 1 ? `
+        <p class="small muted mt">These items are priced in different currencies and are not
+          converted, so each is paid for separately.</p>` : ""}
+    </div>`;
+}
+
+/* ------------------------------------------------------------- 1. delivery */
+function renderDelivery() {
+  stage = 1; paintSteps();
+  $("#stage").innerHTML = `
+    <div class="split">
+      <form class="card stack" id="delivery-form">
+        <h3>Where should this go?</h3>
+        <div>
+          <label for="name">Full name</label>
+          <input id="name" value="${esc(Session.user?.name || "")}" required>
+        </div>
+        <div>
+          <label for="address">Address</label>
+          <textarea id="address" placeholder="Flat, building, street" required></textarea>
+        </div>
+        <div class="row">
+          <div class="grow"><label for="city">City</label>
+            <input id="city" placeholder="e.g. Bengaluru" required></div>
+          <div style="width:140px"><label for="pin">Postcode</label>
+            <input id="pin" placeholder="560001"></div>
+        </div>
+        <button class="btn" type="submit">Continue to review</button>
+      </form>
+      <aside class="rail">${summaryCard()}</aside>
+    </div>`;
+
+  $("#delivery-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    sessionStorage.setItem("vipani_delivery", JSON.stringify({
+      name: $("#name").value.trim(),
+      address: $("#address").value.trim(),
+      city: $("#city").value.trim(),
+      pin: $("#pin").value.trim(),
+    }));
+    renderReview();
+  });
+}
+
+/* --------------------------------------------------------------- 2. review */
+function renderReview() {
+  stage = 2; paintSteps();
+  const delivery = JSON.parse(sessionStorage.getItem("vipani_delivery") || "{}");
+  // Told here rather than after the order exists: the escrow call takes the
+  // seller's address as an argument, so a seller without a linked wallet cannot
+  // be paid on chain, and the buyer should know that before they commit.
+  const unpayable = lines.filter(l => l.product.seller_accepts_escrow === false);
+  $("#stage").innerHTML = `
+    <div class="split">
+      <div class="stack">
+        <div class="card">
+          <div class="spread">
+            <h3 style="margin:0">Delivering to</h3>
+            <button class="linkbtn small" id="edit-delivery">Change</button>
+          </div>
+          <p class="small muted mt" style="margin:0">
+            ${esc(delivery.name)}<br>${esc(delivery.address)}<br>
+            ${esc(delivery.city)} ${esc(delivery.pin || "")}
+          </p>
+        </div>
+        <div class="card">
+          <h3>How you pay</h3>
+          <p class="small muted">Your payment is held in escrow — it goes to the seller only
+            once the order is confirmed delivered, and comes back to you if it is not.
+            You will be asked to confirm the payment in your wallet on the next step.</p>
+          ${unpayable.length ? `
+            <div class="alert info small"><div>
+              <strong>${unpayable.length === 1 ? "One item" : unpayable.length + " items"} here
+              settle through the platform.</strong>
+              ${unpayable.map(l => esc(l.product.seller_name || "")).join(", ")}
+              ${unpayable.length === 1 ? "has" : "have"} not linked a wallet, so the escrow pays
+              the platform's settlement account and the funds are held on their behalf. The
+              payment, the hold and the release work exactly the same way.
+            </div></div>` : ""}
+        </div>
+        <button class="btn large" id="place">Place order</button>
+        <p class="small faint">Placing the order runs a check for anything unusual before
+          any money moves.</p>
+      </div>
+      <aside class="rail">${summaryCard()}</aside>
+    </div>`;
+
+  $("#edit-delivery").addEventListener("click", renderDelivery);
+  $("#place").addEventListener("click", placeOrders);
+}
+
+/* -------------------------------------------------------------- 3. payment */
+async function placeOrders() {
+  const button = $("#place");
+  button.disabled = true;
+  button.innerHTML = '<span class="spinner"></span> Placing your order…';
+  const delivery = JSON.parse(sessionStorage.getItem("vipani_delivery") || "{}");
+  placed = [];
+
+  for (const { product, qty } of lines) {
+    try {
+      const response = await api("/api/orders", {
+        method: "POST",
+        body: {
+          product_id: product.id,
+          quantity: qty,
+          shipping_name: delivery.name || null,
+          shipping_address: delivery.address || null,
+          shipping_city: delivery.city || null,
+          shipping_postcode: delivery.pin || null,
+        },
+      });
+      placed.push({ ...response, product });
+    } catch (err) {
+      placed.push({ error: err.message, product });
+    }
+  }
+  Cart.clear();
+  renderPayment();
+}
+
+function renderPayment() {
+  stage = 3; paintSteps();
+  const payable = placed.filter(p => p.approved && p.escrow && p.escrow.ready);
+  const held = placed.filter(p => p.order && !p.approved);
+  const failed = placed.filter(p => p.error);
+
+  $("#stage").innerHTML = `
+    <div class="split">
+      <div class="stack">
+        ${held.length ? held.map(p => `
+          <div class="alert warn">
+            <div><strong>We've paused one order for a check.</strong>
+            “${esc(p.product.name)}” looks unusual to us, so it is with our team rather than
+            with the seller. No payment has been taken, and you will hear back on it.</div>
+          </div>`).join("") : ""}
+
+        ${failed.length ? failed.map(p => `
+          <div class="alert error"><div>“${esc(p.product.name)}” could not be ordered:
+            ${esc(p.error)}</div></div>`).join("") : ""}
+
+        ${payable.length && !Session.user?.wallet_address ? `
+          <div class="card">
+            <h3>Connect your wallet to pay</h3>
+            <p class="small muted">Payment is made from your own wallet into the escrow
+              contract. Connecting it once proves the wallet is yours — you will be asked to
+              sign a short message, which costs nothing.</p>
+            <button class="btn mt" id="connect">Connect wallet</button>
+          </div>` : ""}
+
+        ${payable.length ? `
+          <div class="card">
+            <h3>Confirm your payment</h3>
+            <p class="small muted">Each order below is paid into the escrow contract. Your wallet
+              will ask you to confirm — nothing moves until you approve it.</p>
+            <div id="pay-list" class="mt">${payable.map(payRow).join("")}</div>
+          </div>
+          <button class="btn large" id="pay-all">Confirm &amp; pay</button>
+          <a class="btn ghost" href="/orders.html">Pay later from my orders</a>`
+        : placed.some(p => p.order) ? `
+          <div class="card">
+            <h3>Order placed</h3>
+            <p class="small muted">${esc(placed.find(p => p.order && p.escrow && !p.escrow.ready)?.escrow?.reason
+              || "Payment cannot be taken right now.")}
+              You can pay from your orders page once it is available.</p>
+            <a class="btn mt" href="/orders.html">Go to my orders</a>
+          </div>` : ""}
+      </div>
+      <aside class="rail">
+        <div class="card">
+          <h3>What happens next</h3>
+          <div class="timeline mt">
+            <div class="tl-item done"><div class="what">Order placed</div>
+              <div class="when">Checked and sent to the seller</div></div>
+            <div class="tl-item ${payable.length ? "now" : ""}"><div class="what">Payment held</div>
+              <div class="when">Kept in escrow, not paid out yet</div></div>
+            <div class="tl-item"><div class="what">Seller ships</div></div>
+            <div class="tl-item"><div class="what">You confirm delivery</div>
+              <div class="when">Payment is released to the seller</div></div>
+          </div>
+        </div>
+      </aside>
+    </div>`;
+
+  const connect = $("#connect");
+  if (connect) {
+    connect.addEventListener("click", async () => {
+      connect.disabled = true;
+      connect.innerHTML = '<span class="spinner"></span> Check your wallet…';
+      try {
+        await Wallet.connect();
+        if (!Session.user?.wallet_address) {
+          throw new Error("The wallet was not linked. Please approve the signature request.");
+        }
+        toast("Wallet connected");
+        renderPayment();
+      } catch (err) {
+        toast(err.message, "error");
+        connect.disabled = false;
+        connect.textContent = "Connect wallet";
+      }
+    });
+  }
+
+  const payAll = $("#pay-all");
+  if (payAll) {
+    payAll.disabled = !Session.user?.wallet_address;
+    payAll.addEventListener("click", () => payEverything(payable));
+  }
+}
+
+function payRow(entry) {
+  return `
+    <div class="spread" id="pay-${entry.order.id}" style="padding:10px 0;border-top:1px solid var(--border)">
+      <div class="grow">
+        <div class="small clamp-2" style="font-weight:540">${esc(entry.product.name)}</div>
+        <div class="small muted">Order #${entry.order.id} ·
+          ${fmt.money(entry.order.amount, entry.order.currency)} ·
+          ${entry.escrow.amount_eth} test ETH</div>
+      </div>
+      <span class="badge grey" data-state="${entry.order.id}">Waiting</span>
+    </div>`;
+}
+
+async function payEverything(payable) {
+  const button = $("#pay-all");
+  button.disabled = true;
+
+  for (const entry of payable) {
+    const pip = $(`[data-state="${entry.order.id}"]`);
+    pip.className = "badge amber";
+    pip.textContent = "Confirm in your wallet";
+    button.innerHTML = '<span class="spinner"></span> Waiting for your wallet…';
+
+    let txHash;
+    const started = performance.now();
+    try {
+      txHash = await Wallet.payEscrow(entry.escrow);
+    } catch (err) {
+      pip.className = "badge red";
+      pip.textContent = "Not paid";
+      toast(err.message, "error");
+      continue;
+    }
+
+    pip.className = "badge amber";
+    pip.textContent = "Confirming…";
+    button.innerHTML = '<span class="spinner"></span> Confirming on the network…';
+    try {
+      const verified = await api("/api/blockchain/record-transaction", {
+        method: "POST", body: { order_id: entry.order.id, tx_hash: txHash },
+      });
+      entry.verified = verified;
+      entry.elapsed = (performance.now() - started) / 1000;
+      pip.className = "badge green";
+      pip.textContent = "Paid";
+    } catch (err) {
+      pip.className = "badge amber";
+      pip.textContent = "Pending confirmation";
+      entry.pendingHash = txHash;
+      toast(err.message, "error");
+    }
+  }
+
+  button.disabled = false;
+  renderDone(payable);
+}
+
+function renderDone(payable) {
+  const paid = payable.filter(p => p.verified);
+  const pending = payable.filter(p => !p.verified);
+  $("#stage").innerHTML = `
+    <div class="card raised" style="max-width:640px;margin-inline:auto;text-align:center">
+      <div class="ico" style="width:56px;height:56px;margin:0 auto var(--space-4);border-radius:999px;
+                  background:var(--good-100);color:#14532d;display:grid;place-items:center">✓</div>
+      <h2>${paid.length ? "Thanks — your order is confirmed" : "Order placed"}</h2>
+      <p class="muted">${paid.length
+        ? "Your payment is held safely until you confirm the order arrived."
+        : "Payment has not completed yet. You can finish it from your orders page."}</p>
+
+      ${paid.map(p => `
+        <div class="card sunk mt" style="text-align:left">
+          <div class="spread">
+            <div><strong>Order #${p.order.id}</strong>
+              <div class="small muted clamp-2">${esc(p.product.name)}</div></div>
+            <span class="badge green">Paid &amp; recorded</span>
+          </div>
+          <div class="small muted mt">Confirmed in ${fmt.seconds(p.elapsed)} ·
+            <a href="/order-detail.html?id=${p.order.id}">see the receipt</a></div>
+        </div>`).join("")}
+
+      ${pending.map(p => `
+        <div class="alert warn mt" style="text-align:left"><div>
+          Order #${p.order.id} was sent to the network but we could not confirm it yet.
+          ${p.pendingHash ? `Reference <span class="mono">${esc(fmt.shortHash(p.pendingHash))}</span>.` : ""}
+          Open the order to retry.</div></div>`).join("")}
+
+      <div class="row mt-lg" style="justify-content:center">
+        <a class="btn" href="/orders.html">View my orders</a>
+        <a class="btn secondary" href="/products.html">Keep shopping</a>
+      </div>
+    </div>`;
+  stage = 4; paintSteps();
+}
+
+/* ------------------------------------------------------------------- start */
+async function start() {
+  if (!requireRole("BUYER")) return;
+  lines = await Cart.hydrate();
+  if (!lines.length) {
+    $("#steps").innerHTML = "";
+    $("#stage").innerHTML = UI.empty({
+      title: "Your cart is empty",
+      text: "Add something to it and come back.",
+      action: '<a class="btn" href="/products.html">Start exploring</a>',
+    });
+    return;
+  }
+  renderDelivery();
+}
+start();
+</script>
+</body>
+</html>

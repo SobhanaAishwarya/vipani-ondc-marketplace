@@ -1,0 +1,32 @@
+# Never copy secrets into an image that will be published.
+.env
+.env.local
+*.pem
+*.key
+
+# 98 MB of training data the running application never reads.
+ml/datasets/
+ml/reports/figures/
+ml/notebooks/
+
+# Build and development leftovers.
+node_modules/
+blockchain/node_modules/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Working files, backups and review artefacts.
+data/image_cache/
+data/db_backups/
+data/review/
+scratchpad/
+_previous_version/
+*.zip
+*.mp4
+"Claude outputs"/
+frontend/js/_to_delete/
+frontend/pages/_image-review.html
+frontend/css/style.pre-redesign.css

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My listings · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div>
+      <div class="spread mb-lg" style="flex-wrap:wrap;gap:var(--space-4)">
+        <div>
+          <h1>Your listings</h1>
+          <p class="muted" id="count">&nbsp;</p>
+        </div>
+        <button class="btn" id="add">Add a listing</button>
+      </div>
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+const CATEGORIES = ["Electronics", "Fashion", "Home & Kitchen", "Grocery", "Books",
+                    "Beauty & Personal Care", "Sports & Fitness", "Toys & Baby",
+                    "Mobiles & Accessories", "Furniture", "Automotive", "Other"];
+let sellerId = null;
+
+async function load() {
+  if (!requireRole("SELLER")) return;
+  const host = $("#list");
+  host.innerHTML = `<div class="card">${UI.skeletonLines(4)}</div>`;
+  try {
+    if (!sellerId) sellerId = (await api("/api/sellers/me")).id;
+    const data = await api(`/api/products?seller_id=${sellerId}&page_size=100`);
+    $("#count").textContent = data.total
+      ? `${fmt.number(data.total)} ${data.total === 1 ? "listing" : "listings"}`
+      : "";
+
+    host.innerHTML = data.items.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Listing</th><th>Category</th><th class="num">Price</th>
+            <th class="num">Stock</th><th></th>
+          </tr></thead>
+          <tbody>${data.items.map(p => `
+            <tr>
+              <td>
+                <div class="cluster">
+                  <div style="width:40px;height:40px;border-radius:8px;overflow:hidden;flex:none">
+                    ${productThumb(p)}
+                  </div>
+                  <div>
+                    <a href="/product-detail.html?id=${p.id}" style="font-weight:540">${esc(p.name)}</a>
+                    ${p.is_demo ? ` <span class="badge amber">Demo</span>` : ""}
+                  </div>
+                </div>
+              </td>
+              <td class="small muted">${esc(p.category)}</td>
+              <td class="num">${fmt.money(p.price, p.currency)}</td>
+              <td class="num ${p.stock === 0 ? "" : ""}">${p.stock === 0
+                ? `<span class="badge red">Out of stock</span>` : fmt.number(p.stock)}</td>
+              <td style="text-align:right;white-space:nowrap">
+                <button class="btn small secondary" data-edit='${esc(JSON.stringify(p))}'>Edit</button>
+                <button class="btn small ghost" data-del="${p.id}">Remove</button>
+              </td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`
+      : UI.empty({
+          title: "No listings yet",
+          text: "Add your first listing and it becomes visible across the network.",
+          action: '<button class="btn" id="add-empty">Add a listing</button>',
+        });
+
+    $$("[data-edit]").forEach(b => b.addEventListener("click", () => form(JSON.parse(b.dataset.edit))));
+    $$("[data-del]").forEach(b => b.addEventListener("click", () => remove(Number(b.dataset.del))));
+    const addEmpty = $("#add-empty");
+    if (addEmpty) addEmpty.addEventListener("click", () => form());
+  } catch (err) {
+    host.innerHTML = UI.error(err.message);
+  }
+}
+
+function form(product = null) {
+  const editing = Boolean(product);
+  const m = modal({
+    title: editing ? "Edit listing" : "Add a listing",
+    bodyHtml: `
+      <div class="stack">
+        <div><label for="name">Name</label>
+          <input id="name" value="${esc(product?.name || "")}" required></div>
+        <div><label for="category">Category</label>
+          <select id="category">${CATEGORIES.map(c =>
+            `<option ${product?.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+        <div class="row">
+          <div class="grow"><label for="price">Price (₹)</label>
+            <input id="price" type="number" min="1" step="0.01" value="${product?.price ?? ""}" required></div>
+          <div class="grow"><label for="stock">Stock</label>
+            <input id="stock" type="number" min="0" value="${product?.stock ?? 10}" required></div>
+        </div>
+        <div><label for="description">Description</label>
+          <textarea id="description">${esc(product?.description || "")}</textarea>
+          <p class="hint">Say what it is, what it is made of, and what the buyer gets.</p></div>
+        <div id="form-msg"></div>
+      </div>`,
+    footHtml: `<button class="btn secondary" id="cancel">Cancel</button>
+               <button class="btn" id="save">${editing ? "Save changes" : "Publish listing"}</button>`,
+  });
+
+  $("#cancel", m.el).addEventListener("click", m.close);
+  $("#save", m.el).addEventListener("click", async () => {
+    const button = $("#save", m.el);
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner"></span> Saving…';
+    const body = {
+      name: $("#name", m.el).value.trim(),
+      category: $("#category", m.el).value,
+      price: Number($("#price", m.el).value),
+      stock: Number($("#stock", m.el).value),
+      description: $("#description", m.el).value.trim(),
+    };
+    try {
+      if (editing) await api(`/api/products/${product.id}`, { method: "PUT", body });
+      else await api("/api/products", { method: "POST", body });
+      m.close();
+      toast(editing ? "Listing updated" : "Listing published");
+      load();
+    } catch (err) {
+      $("#form-msg", m.el).innerHTML = UI.error(err.message);
+      button.disabled = false;
+      button.textContent = editing ? "Save changes" : "Publish listing";
+    }
+  });
+}
+
+function remove(id) {
+  const m = modal({
+    title: "Remove this listing?",
+    bodyHtml: `<p class="muted">It disappears from the network straight away. Orders that
+      already reference it are kept, because their payment records have to stay valid.</p>`,
+    footHtml: `<button class="btn secondary" id="cancel">Keep it</button>
+               <button class="btn danger" id="ok">Remove</button>`,
+  });
+  $("#cancel", m.el).addEventListener("click", m.close);
+  $("#ok", m.el).addEventListener("click", async () => {
+    try {
+      await api(`/api/products/${id}`, { method: "DELETE" });
+      m.close();
+      toast("Listing removed");
+      load();
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+}
+
+$("#add").addEventListener("click", () => form());
+load();
+</script>
+</body>
+</html>

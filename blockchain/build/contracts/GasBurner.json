@@ -1,0 +1,478 @@
+{
+  "contractName": "GasBurner",
+  "abi": [
+    {
+      "inputs": [],
+      "name": "sink",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "stateMutability": "payable",
+      "type": "receive"
+    }
+  ],
+  "metadata": "{\"compiler\":{\"version\":\"0.8.37+commit.f401782d\"},\"language\":\"Solidity\",\"output\":{\"abi\":[{\"inputs\":[],\"name\":\"sink\",\"outputs\":[{\"internalType\":\"uint256\",\"name\":\"\",\"type\":\"uint256\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"stateMutability\":\"payable\",\"type\":\"receive\"}],\"devdoc\":{\"kind\":\"dev\",\"methods\":{},\"version\":1},\"userdoc\":{\"kind\":\"user\",\"methods\":{},\"notice\":\"Test double for the gas-stipend fix in MarketplaceEscrow._pay(). A recipient contract whose fallback consumes unbounded gas used to be able to revert the ENTIRE payout transaction: with all remaining gas forwarded, the 63/64 rule left the escrow too little to finish, so the pull-over-push fallback it was supposed to trigger never ran. In a split dispute resolution that also took the other party's payment down with it. With a capped stipend the call simply fails, and the escrow credits `pendingWithdrawals` as designed.\",\"version\":1}},\"settings\":{\"compilationTarget\":{\"project:/contracts/test/GasBurner.sol\":\"GasBurner\"},\"evmVersion\":\"paris\",\"libraries\":{},\"metadata\":{\"bytecodeHash\":\"ipfs\"},\"optimizer\":{\"enabled\":true,\"runs\":200},\"remappings\":[]},\"sources\":{\"project:/contracts/test/GasBurner.sol\":{\"keccak256\":\"0x87b1bf1d76f4e9f31ea3c236317bebb848b44a3a4a6165abffdab51d25269da1\",\"license\":\"MIT\",\"urls\":[\"bzz-raw://5f52f966e9030c344d147a1d5ad70d900b7763f76c401b35d631b9056fb36607\",\"dweb:/ipfs/QmTcJDRA8bhBkopuirXBEWYC1xSg2B3eRDFFmN2tfNbcWG\"]}},\"version\":1}",
+  "bytecode": "0x6080604052348015600f57600080fd5b5060a080601d6000396000f3fe60806040526004361060205760003560e01c8063c74e820e14604457600080fd5b36603f5760005b620186a0811015603d5760008190556001016027565b005b600080fd5b348015604f57600080fd5b50605860005481565b60405190815260200160405180910390f3fea2646970667358221220243e9735d34415dd96ae0bef60a223eec6da476a4448053c6dd1bcaa15cba91164736f6c63430008250033",
+  "deployedBytecode": "0x60806040526004361060205760003560e01c8063c74e820e14604457600080fd5b36603f5760005b620186a0811015603d5760008190556001016027565b005b600080fd5b348015604f57600080fd5b50605860005481565b60405190815260200160405180910390f3fea2646970667358221220243e9735d34415dd96ae0bef60a223eec6da476a4448053c6dd1bcaa15cba91164736f6c63430008250033",
+  "immutableReferences": {},
+  "generatedSources": [],
+  "deployedGeneratedSources": [
+    {
+      "ast": {
+        "nativeSrc": "0:193:4",
+        "nodeType": "YulBlock",
+        "src": "0:193:4",
+        "statements": [
+          {
+            "nativeSrc": "6:3:4",
+            "nodeType": "YulBlock",
+            "src": "6:3:4",
+            "statements": []
+          },
+          {
+            "body": {
+              "nativeSrc": "115:76:4",
+              "nodeType": "YulBlock",
+              "src": "115:76:4",
+              "statements": [
+                {
+                  "nativeSrc": "125:26:4",
+                  "nodeType": "YulAssignment",
+                  "src": "125:26:4",
+                  "value": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "137:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "137:9:4"
+                      },
+                      {
+                        "kind": "number",
+                        "nativeSrc": "148:2:4",
+                        "nodeType": "YulLiteral",
+                        "src": "148:2:4",
+                        "type": "",
+                        "value": "32"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "add",
+                      "nativeSrc": "133:3:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "133:3:4"
+                    },
+                    "nativeSrc": "133:18:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "133:18:4"
+                  },
+                  "variableNames": [
+                    {
+                      "name": "tail",
+                      "nativeSrc": "125:4:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "125:4:4"
+                    }
+                  ]
+                },
+                {
+                  "expression": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "167:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "167:9:4"
+                      },
+                      {
+                        "name": "value0",
+                        "nativeSrc": "178:6:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "178:6:4"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "mstore",
+                      "nativeSrc": "160:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "160:6:4"
+                    },
+                    "nativeSrc": "160:25:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "160:25:4"
+                  },
+                  "nativeSrc": "160:25:4",
+                  "nodeType": "YulExpressionStatement",
+                  "src": "160:25:4"
+                }
+              ]
+            },
+            "name": "abi_encode_tuple_t_uint256__to_t_uint256__fromStack_reversed",
+            "nativeSrc": "14:177:4",
+            "nodeType": "YulFunctionDefinition",
+            "parameters": [
+              {
+                "name": "headStart",
+                "nativeSrc": "84:9:4",
+                "nodeType": "YulTypedName",
+                "src": "84:9:4",
+                "type": ""
+              },
+              {
+                "name": "value0",
+                "nativeSrc": "95:6:4",
+                "nodeType": "YulTypedName",
+                "src": "95:6:4",
+                "type": ""
+              }
+            ],
+            "returnVariables": [
+              {
+                "name": "tail",
+                "nativeSrc": "106:4:4",
+                "nodeType": "YulTypedName",
+                "src": "106:4:4",
+                "type": ""
+              }
+            ],
+            "src": "14:177:4"
+          }
+        ]
+      },
+      "contents": "{\n    { }\n    function abi_encode_tuple_t_uint256__to_t_uint256__fromStack_reversed(headStart, value0) -> tail\n    {\n        tail := add(headStart, 32)\n        mstore(headStart, value0)\n    }\n}",
+      "id": 4,
+      "language": "Yul",
+      "name": "#utility.yul"
+    }
+  ],
+  "sourceMap": "620:242:2:-:0;;;;;;;;;;;;;;;;;;;",
+  "deployedSourceMap": "620:242:2:-:0;;;;;;;;;;;;;;;;;;;;;;;;789:9;784:70;808:6;804:1;:10;784:70;;;835:4;:8;;;816:3;;784:70;;;;620:242;;;;645:19;;;;;;;;;;;;;;;;;;;160:25:4;;;148:2;133:18;645:19:2;;;;;;",
+  "source": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.19;\n\n/**\n * Test double for the gas-stipend fix in MarketplaceEscrow._pay().\n *\n * A recipient contract whose fallback consumes unbounded gas used to be able to\n * revert the ENTIRE payout transaction: with all remaining gas forwarded, the\n * 63/64 rule left the escrow too little to finish, so the pull-over-push\n * fallback it was supposed to trigger never ran. In a split dispute resolution\n * that also took the other party's payment down with it.\n *\n * With a capped stipend the call simply fails, and the escrow credits\n * `pendingWithdrawals` as designed.\n */\ncontract GasBurner {\n    uint256 public sink;\n\n    receive() external payable {\n        // Burn far more than any sane stipend, without an explicit revert.\n        for (uint256 i = 0; i < 100000; i++) {\n            sink = i;\n        }\n    }\n}\n",
+  "sourcePath": "C:\\Users\\durga\\OneDrive\\Documents\\Block  chain AI ONDC\\blockchain\\contracts\\test\\GasBurner.sol",
+  "ast": {
+    "absolutePath": "project:/contracts/test/GasBurner.sol",
+    "exportedSymbols": {
+      "GasBurner": [
+        1985
+      ]
+    },
+    "id": 1986,
+    "license": "MIT",
+    "nodeType": "SourceUnit",
+    "nodes": [
+      {
+        "id": 1961,
+        "literals": [
+          "solidity",
+          "^",
+          "0.8",
+          ".19"
+        ],
+        "nodeType": "PragmaDirective",
+        "src": "32:24:2"
+      },
+      {
+        "abstract": false,
+        "baseContracts": [],
+        "canonicalName": "GasBurner",
+        "contractDependencies": [],
+        "contractKind": "contract",
+        "documentation": {
+          "id": 1962,
+          "nodeType": "StructuredDocumentation",
+          "src": "58:561:2",
+          "text": " Test double for the gas-stipend fix in MarketplaceEscrow._pay().\n A recipient contract whose fallback consumes unbounded gas used to be able to\n revert the ENTIRE payout transaction: with all remaining gas forwarded, the\n 63/64 rule left the escrow too little to finish, so the pull-over-push\n fallback it was supposed to trigger never ran. In a split dispute resolution\n that also took the other party's payment down with it.\n With a capped stipend the call simply fails, and the escrow credits\n `pendingWithdrawals` as designed."
+        },
+        "fullyImplemented": true,
+        "id": 1985,
+        "linearizedBaseContracts": [
+          1985
+        ],
+        "name": "GasBurner",
+        "nameLocation": "629:9:2",
+        "nodeType": "ContractDefinition",
+        "nodes": [
+          {
+            "constant": false,
+            "functionSelector": "c74e820e",
+            "id": 1964,
+            "mutability": "mutable",
+            "name": "sink",
+            "nameLocation": "660:4:2",
+            "nodeType": "VariableDeclaration",
+            "scope": 1985,
+            "src": "645:19:2",
+            "stateVariable": true,
+            "storageLocation": "default",
+            "typeDescriptions": {
+              "typeIdentifier": "t_uint256",
+              "typeString": "uint256"
+            },
+            "typeName": {
+              "id": 1963,
+              "name": "uint256",
+              "nodeType": "ElementaryTypeName",
+              "src": "645:7:2",
+              "typeDescriptions": {
+                "typeIdentifier": "t_uint256",
+                "typeString": "uint256"
+              }
+            },
+            "visibility": "public"
+          },
+          {
+            "body": {
+              "id": 1983,
+              "nodeType": "Block",
+              "src": "698:162:2",
+              "statements": [
+                {
+                  "body": {
+                    "id": 1981,
+                    "nodeType": "Block",
+                    "src": "821:33:2",
+                    "statements": [
+                      {
+                        "expression": {
+                          "id": 1979,
+                          "isConstant": false,
+                          "isLValue": false,
+                          "isPure": false,
+                          "lValueRequested": false,
+                          "leftHandSide": {
+                            "id": 1977,
+                            "name": "sink",
+                            "nodeType": "Identifier",
+                            "overloadedDeclarations": [],
+                            "referencedDeclaration": 1964,
+                            "src": "835:4:2",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_uint256",
+                              "typeString": "uint256"
+                            }
+                          },
+                          "nodeType": "Assignment",
+                          "operator": "=",
+                          "rightHandSide": {
+                            "id": 1978,
+                            "name": "i",
+                            "nodeType": "Identifier",
+                            "overloadedDeclarations": [],
+                            "referencedDeclaration": 1968,
+                            "src": "842:1:2",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_uint256",
+                              "typeString": "uint256"
+                            }
+                          },
+                          "src": "835:8:2",
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_uint256",
+                            "typeString": "uint256"
+                          }
+                        },
+                        "id": 1980,
+                        "nodeType": "ExpressionStatement",
+                        "src": "835:8:2"
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "commonType": {
+                      "typeIdentifier": "t_uint256",
+                      "typeString": "uint256"
+                    },
+                    "id": 1973,
+                    "isConstant": false,
+                    "isLValue": false,
+                    "isPure": false,
+                    "lValueRequested": false,
+                    "leftExpression": {
+                      "id": 1971,
+                      "name": "i",
+                      "nodeType": "Identifier",
+                      "overloadedDeclarations": [],
+                      "referencedDeclaration": 1968,
+                      "src": "804:1:2",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_uint256",
+                        "typeString": "uint256"
+                      }
+                    },
+                    "nodeType": "BinaryOperation",
+                    "operator": "<",
+                    "rightExpression": {
+                      "hexValue": "313030303030",
+                      "id": 1972,
+                      "isConstant": false,
+                      "isLValue": false,
+                      "isPure": true,
+                      "kind": "number",
+                      "lValueRequested": false,
+                      "nodeType": "Literal",
+                      "src": "808:6:2",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_rational_100000_by_1",
+                        "typeString": "int_const 100000"
+                      },
+                      "value": "100000"
+                    },
+                    "src": "804:10:2",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_bool",
+                      "typeString": "bool"
+                    }
+                  },
+                  "id": 1982,
+                  "initializationExpression": {
+                    "assignments": [
+                      1968
+                    ],
+                    "declarations": [
+                      {
+                        "constant": false,
+                        "id": 1968,
+                        "mutability": "mutable",
+                        "name": "i",
+                        "nameLocation": "797:1:2",
+                        "nodeType": "VariableDeclaration",
+                        "scope": 1982,
+                        "src": "789:9:2",
+                        "stateVariable": false,
+                        "storageLocation": "default",
+                        "typeDescriptions": {
+                          "typeIdentifier": "t_uint256",
+                          "typeString": "uint256"
+                        },
+                        "typeName": {
+                          "id": 1967,
+                          "name": "uint256",
+                          "nodeType": "ElementaryTypeName",
+                          "src": "789:7:2",
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_uint256",
+                            "typeString": "uint256"
+                          }
+                        },
+                        "visibility": "internal"
+                      }
+                    ],
+                    "id": 1970,
+                    "initialValue": {
+                      "hexValue": "30",
+                      "id": 1969,
+                      "isConstant": false,
+                      "isLValue": false,
+                      "isPure": true,
+                      "kind": "number",
+                      "lValueRequested": false,
+                      "nodeType": "Literal",
+                      "src": "801:1:2",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_rational_0_by_1",
+                        "typeString": "int_const 0"
+                      },
+                      "value": "0"
+                    },
+                    "nodeType": "VariableDeclarationStatement",
+                    "src": "789:13:2"
+                  },
+                  "isSimpleCounterLoop": true,
+                  "loopExpression": {
+                    "expression": {
+                      "id": 1975,
+                      "isConstant": false,
+                      "isLValue": false,
+                      "isPure": false,
+                      "lValueRequested": false,
+                      "nodeType": "UnaryOperation",
+                      "operator": "++",
+                      "prefix": false,
+                      "src": "816:3:2",
+                      "subExpression": {
+                        "id": 1974,
+                        "name": "i",
+                        "nodeType": "Identifier",
+                        "overloadedDeclarations": [],
+                        "referencedDeclaration": 1968,
+                        "src": "816:1:2",
+                        "typeDescriptions": {
+                          "typeIdentifier": "t_uint256",
+                          "typeString": "uint256"
+                        }
+                      },
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_uint256",
+                        "typeString": "uint256"
+                      }
+                    },
+                    "id": 1976,
+                    "nodeType": "ExpressionStatement",
+                    "src": "816:3:2"
+                  },
+                  "nodeType": "ForStatement",
+                  "src": "784:70:2"
+                }
+              ]
+            },
+            "id": 1984,
+            "implemented": true,
+            "kind": "receive",
+            "modifiers": [],
+            "name": "",
+            "nameLocation": "-1:-1:-1",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 1965,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "678:2:2"
+            },
+            "returnParameters": {
+              "id": 1966,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "698:0:2"
+            },
+            "scope": 1985,
+            "src": "671:189:2",
+            "stateMutability": "payable",
+            "virtual": false,
+            "visibility": "external"
+          }
+        ],
+        "scope": 1986,
+        "src": "620:242:2",
+        "usedErrors": [],
+        "usedEvents": []
+      }
+    ],
+    "src": "32:831:2"
+  },
+  "compiler": {
+    "name": "solc",
+    "version": "0.8.37+commit.f401782d.Emscripten.clang"
+  },
+  "networks": {},
+  "schemaVersion": "3.4.16",
+  "updatedAt": "2026-11-05T13:53:02.701Z",
+  "devdoc": {
+    "kind": "dev",
+    "methods": {},
+    "version": 1
+  },
+  "userdoc": {
+    "kind": "user",
+    "methods": {},
+    "notice": "Test double for the gas-stipend fix in MarketplaceEscrow._pay(). A recipient contract whose fallback consumes unbounded gas used to be able to revert the ENTIRE payout transaction: with all remaining gas forwarded, the 63/64 rule left the escrow too little to finish, so the pull-over-push fallback it was supposed to trigger never ran. In a split dispute resolution that also took the other party's payment down with it. With a capped stipend the call simply fails, and the escrow credits `pendingWithdrawals` as designed.",
+    "version": 1
+  }
+}

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help &amp; issues · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div>
+      <h1 id="title">Help &amp; issues</h1>
+      <p class="muted mb-lg" id="intro" style="max-width:62ch"></p>
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+const STAGES = [
+  { key: "opened",   label: "Issue reported" },
+  { key: "evidence", label: "Your account recorded" },
+  { key: "seller",   label: "Seller's reply" },
+  { key: "review",   label: "Under review" },
+  { key: "done",     label: "Resolved" },
+];
+
+function stageOf(d) {
+  if (d.status === "RESOLVED") return 4;
+  if (d.status === "UNDER_REVIEW") return 3;
+  if (d.seller_response) return 2;
+  return 1;
+}
+
+const OUTCOME = {
+  REFUND_BUYER: ["green", "Refunded to the buyer"],
+  RELEASE_SELLER: ["grey", "Paid to the seller"],
+  SPLIT: ["amber", "Split between both"],
+  ESCALATE_ADMIN: ["amber", "With a reviewer"],
+};
+
+function card(d) {
+  const stage = stageOf(d);
+  const outcome = d.resolution ? OUTCOME[d.resolution] : null;
+  const isSeller = Session.role === "SELLER";
+
+  return `
+    <div class="card mb">
+      <div class="spread">
+        <div class="grow">
+          <h3 style="margin-bottom:2px">${esc(d.reason)}</h3>
+          <div class="small muted">
+            Case #${d.id} · order
+            <a href="/order-detail.html?id=${d.order_id}">#${d.order_id}</a> ·
+            ${fmt.money(d.order_amount, d.order_currency)} ·
+            reported ${fmt.relative(d.created_at)}
+          </div>
+        </div>
+        ${outcome ? `<span class="badge ${outcome[0]}">${esc(outcome[1])}</span>`
+                  : `<span class="badge amber">In progress</span>`}
+      </div>
+
+      <div class="stepper mt">
+        ${STAGES.map((s, i) => `
+          <span class="step ${i < stage ? "done" : i === stage ? "now" : ""}">
+            <span class="dot">${i < stage ? "✓" : i + 1}</span>
+            <span class="hide-sm">${esc(s.label)}</span>
+          </span>${i < STAGES.length - 1 ? `<span class="bar ${i < stage ? "done" : ""}"></span>` : ""}`).join("")}
+      </div>
+
+      ${d.seller_response ? `
+        <div class="alert neutral mt">
+          <div><strong>The seller replied.</strong> ${esc(d.seller_response)}
+          <div class="small faint mt">${fmt.dateTime(d.seller_responded_at)}</div></div>
+        </div>` : ""}
+
+      ${d.resolution_reason ? `<p class="small muted mt">${esc(d.resolution_reason)}</p>` : ""}
+
+      <div class="row mt">
+        <button class="btn small secondary" data-detail="${d.id}">See the full case</button>
+        ${isSeller && !d.seller_response && d.status !== "RESOLVED"
+          ? `<button class="btn small" data-respond="${d.id}">Reply to this</button>` : ""}
+        ${isSeller && d.status === "RESOLVED" && !d.seller_response
+          ? `<span class="small muted" style="align-self:center">Already settled — replies are closed</span>` : ""}
+      </div>
+    </div>`;
+}
+
+async function load() {
+  const host = $("#list");
+  const isSeller = Session.role === "SELLER";
+  $("#title").textContent = isSeller ? "Issues raised on your orders" : "Help & issues";
+  $("#intro").textContent = isSeller
+    ? "When a buyer reports a problem, it appears here. Replying with specifics — tracking numbers, dates, what you sent — is what a reviewer weighs against their account."
+    : "Anything you have reported about an order shows up here, with where it has got to.";
+
+  host.innerHTML = `<div class="card mb">${UI.skeletonLines(3)}</div>`.repeat(2);
+  try {
+    const disputes = await api("/api/disputes");
+    host.innerHTML = disputes.length
+      ? disputes.map(card).join("")
+      : UI.empty({
+          title: isSeller ? "No issues raised" : "Nothing reported",
+          text: isSeller
+            ? "No buyer has reported a problem with your orders."
+            : "If something goes wrong with an order, open it and report the issue there.",
+          action: isSeller ? "" : '<a class="btn secondary" href="/orders.html">Go to your orders</a>',
+        });
+    $$("[data-detail]").forEach(b => b.addEventListener("click", () => detail(Number(b.dataset.detail))));
+    $$("[data-respond]").forEach(b => b.addEventListener("click", () => respond(Number(b.dataset.respond))));
+  } catch (err) {
+    host.innerHTML = UI.error(err.message);
+  }
+}
+
+/* A case decided on the buyer's account alone is not a fair process, so the
+   seller puts their side and the decision is re-weighed with both. */
+function respond(id) {
+  const m = modal({
+    title: `Reply to case #${id}`,
+    wide: true,
+    bodyHtml: `
+      <p class="muted">Give your account of what happened. Tracking numbers, dispatch dates,
+        invoices and messages all carry weight — how substantive your reply is, measured
+        against the buyer's, genuinely affects the outcome.</p>
+      <div class="mt">
+        <label for="resp">Your reply</label>
+        <textarea id="resp" placeholder="Shipped on 4 March via Delhivery, tracking 7781234509. Proof of delivery and invoice INV-4471 available…"></textarea>
+        <p class="hint">Kept private to this case. A fingerprint of it goes to the public
+          ledger, so your reply cannot be altered later without that showing. You can reply once.</p>
+      </div>
+      <div id="resp-result"></div>`,
+    footHtml: `<button class="btn secondary" id="cancel">Cancel</button>
+               <button class="btn" id="send">Send reply</button>`,
+  });
+
+  $("#cancel", m.el).addEventListener("click", m.close);
+  $("#send", m.el).addEventListener("click", async () => {
+    const button = $("#send", m.el);
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner"></span> Sending…';
+    try {
+      const res = await api(`/api/disputes/${id}/respond`, {
+        method: "POST", body: { response: $("#resp", m.el).value.trim() },
+      });
+      const d = res.decision;
+      const [tone, label] = OUTCOME[d.resolution] || ["grey", d.resolution];
+      $("#resp-result", m.el).innerHTML = `
+        <div class="alert ${tone === "green" ? "success" : tone === "amber" ? "warn" : "info"} mt">
+          <div><strong>${res.reconsidered ? "Reassessed: " : "Outcome: "}${esc(label)}</strong>
+          <div class="small mt">${d.reasons.map(r => esc(r)).join(" · ")}</div></div>
+        </div>`;
+      button.outerHTML = `<button class="btn" id="done">Close</button>`;
+      $("#done", m.el).addEventListener("click", () => { m.close(); load(); });
+      toast("Reply sent", "success");
+    } catch (err) {
+      $("#resp-result", m.el).innerHTML = UI.error(err.message);
+      button.disabled = false;
+      button.textContent = "Send reply";
+    }
+  });
+}
+
+/* The full case file. This is where the technical detail belongs: how the
+   decision was reached, and the anchors that make it checkable. */
+async function detail(id) {
+  const m = modal({ title: `Case #${id}`, wide: true, bodyHtml: UI.loading() });
+  try {
+    const data = await api(`/api/disputes/${id}`);
+    const d = data.dispute;
+    const rec = data.recommended_decision;
+    const ev = rec ? rec.evidence : null;
+
+    $(".modal-body", m.el).innerHTML = `
+      <dl class="kv mb-lg">
+        <dt>Order</dt><dd><a href="/order-detail.html?id=${d.order_id}">#${d.order_id}</a> ·
+          ${fmt.money(d.order_amount, d.order_currency)}</dd>
+        <dt>Reported</dt><dd>${esc(d.reason)} · ${fmt.dateTime(d.created_at)}</dd>
+        <dt>Status</dt><dd>${UI.statusBadge(d.status)}
+          ${d.resolution ? UI.statusBadge(d.resolution) : ""}</dd>
+        <dt>Decided by</dt><dd>${esc(d.decided_by || "—")}
+          ${d.resolved_at ? `· ${fmt.dateTime(d.resolved_at)}` : ""}</dd>
+      </dl>
+
+      <h4>What the buyer said</h4>
+      <p class="small">${esc(d.evidence) || '<span class="muted">nothing was written</span>'}</p>
+      <div class="small muted">Ledger fingerprint</div>
+      <div class="hash mb-lg">${esc(d.evidence_hash || "—")}</div>
+
+      <h4>What the seller said</h4>
+      ${d.seller_response ? `
+        <p class="small">${esc(d.seller_response)}</p>
+        <div class="small muted">Ledger fingerprint</div>
+        <div class="hash mb-lg">${esc(d.seller_response_hash || "—")}</div>`
+        : '<p class="small muted mb-lg">The seller has not replied.</p>'}
+
+      ${d.resolution_reason ? `<h4>Why it was decided that way</h4>
+        <p class="small mb-lg">${esc(d.resolution_reason)}</p>` : ""}
+
+      ${ev ? `
+        <h4>What went into the decision</h4>
+        <dl class="kv small">
+          <dt>Order status</dt><dd>${esc(ev.order_status)} <span class="faint">(weight ${ev.status_vote})</span></dd>
+          <dt>Seller record</dt><dd>${ev.seller_trust_score}/100 <span class="faint">(weight ${ev.seller_trust_vote})</span></dd>
+          <dt>Order risk score</dt><dd>${(ev.order_fraud_score * 100).toFixed(2)}% <span class="faint">(weight ${ev.fraud_vote})</span></dd>
+          <dt>Seller's past cases</dt><dd>${ev.seller_previous_disputes} <span class="faint">(${ev.seller_disputes_lost} lost)</span></dd>
+          <dt>Buyer's history</dt><dd>${ev.buyer_disputes} cases across ${ev.buyer_orders} orders</dd>
+          <dt>Detail in the buyer's account</dt><dd>${ev.buyer_evidence_quality ?? ev.evidence_quality}</dd>
+          <dt>Detail in the seller's reply</dt><dd>${ev.seller_responded ? ev.seller_response_quality : "no reply"}</dd>
+          <dt>Final score</dt><dd><strong>${rec.score}</strong>
+            <span class="faint">(refund at ≥ ${ev.thresholds.refund_buyer}, release at ≤ ${ev.thresholds.release_seller})</span></dd>
+        </dl>` : ""}
+
+      ${d.onchain_tx_hash ? `
+        <h4 class="mt-lg">Recorded on the ledger</h4>
+        <div class="hash">${esc(d.onchain_tx_hash)}</div>
+        ${data.explorer_url
+          ? `<a class="small" target="_blank" rel="noopener" href="${esc(data.explorer_url)}">View on the block explorer</a>` : ""}` : ""}
+
+      <p class="small faint mt-lg">This decision mechanism is part of a prototype. It is a
+        working process, not legally binding arbitration.</p>`;
+  } catch (err) {
+    $(".modal-body", m.el).innerHTML = UI.error(err.message);
+  }
+}
+
+if (requireRole("BUYER", "SELLER")) load();
+</script>
+</body>
+</html>

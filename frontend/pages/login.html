@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body class="auth-page">
+<div id="navbar"></div>
+
+<main id="main" class="container page" style="max-width:920px">
+  <div class="grid" style="grid-template-columns:minmax(0,1fr);gap:var(--space-7)">
+    <div class="card raised" style="max-width:420px;margin-inline:auto;width:100%">
+      <h1 style="font-size:var(--step-3)">Welcome back</h1>
+      <p class="muted">Sign in to see your orders and keep shopping.</p>
+
+      <form class="stack mt-lg" id="form">
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" autocomplete="email" required>
+        </div>
+        <div>
+          <label for="password">Password</label>
+          <input type="password" id="password" autocomplete="current-password" required>
+        </div>
+        <div id="error"></div>
+        <button class="btn block large" type="submit" id="submit">Sign in</button>
+      </form>
+
+      <p class="small muted mt">New here? <a href="/register.html">Create an account</a></p>
+    </div>
+
+    <div class="card sunk" style="max-width:420px;margin-inline:auto;width:100%">
+      <h4>Trying this out?</h4>
+      <p class="small muted">These accounts exist so the flows can be exercised. They are
+        clearly marked as demo accounts throughout the interface.</p>
+      <div class="row-tight mt">
+        <button class="chip" data-fill="buyer1@ondcdemo.in">Buyer</button>
+        <button class="chip" data-fill="seller1@ondcdemo.in">Seller</button>
+        <button class="chip" data-fill="admin@ondcdemo.in">Admin</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+const next = new URLSearchParams(location.search).get("next") || "/";
+
+$$("[data-fill]").forEach(button =>
+  button.addEventListener("click", () => {
+    $("#email").value = button.dataset.fill;
+    $("#password").value = "Demo@1234";
+    $("#password").focus();
+  }));
+
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const button = $("#submit");
+  button.disabled = true;
+  button.innerHTML = '<span class="spinner"></span> Signing in…';
+  $("#error").innerHTML = "";
+  try {
+    const data = await api("/api/auth/login", {
+      method: "POST", auth: false,
+      body: { email: $("#email").value.trim(), password: $("#password").value },
+    });
+    Session.save(data.access_token, data.user, data.seller_id);
+    const home = { SELLER: "/seller-dashboard.html", ADMIN: "/admin-dashboard.html" }[data.user.role];
+    location.href = next !== "/" ? next : (home || "/");
+  } catch (err) {
+    $("#error").innerHTML = `<div class="alert error"><div>${esc(err.message)}</div></div>`;
+    button.disabled = false;
+    button.textContent = "Sign in";
+  }
+});
+
+if (Session.isAuthed) location.href = "/";
+</script>
+</body>
+</html>

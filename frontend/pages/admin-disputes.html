@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Issues · Vipani admin</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div class="stack-lg">
+      <div>
+        <h1>Issues</h1>
+        <p class="muted" style="max-width:66ch">Most cases are decided automatically. The ones
+          here that are still open are the ones the decision engine declined to settle on its
+          own — which is the honest outcome when the evidence does not point clearly one way.</p>
+      </div>
+
+      <div class="grid grid-4" id="stats"></div>
+
+      <div class="tabs" id="tabs">
+        <button class="on" data-filter="open">Needs a decision</button>
+        <button data-filter="all">All cases</button>
+        <button data-filter="resolved">Settled</button>
+      </div>
+
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+let disputes = [];
+let filter = "open";
+
+const stat = (label, value, sub) => `
+  <div class="stat"><div class="label">${esc(label)}</div>
+  <div class="value">${value}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+
+const OUTCOME = {
+  REFUND_BUYER: ["green", "Refunded to buyer"],
+  RELEASE_SELLER: ["grey", "Released to seller"],
+  SPLIT: ["amber", "Split"],
+  ESCALATE_ADMIN: ["amber", "Escalated"],
+};
+
+function card(d) {
+  const outcome = d.resolution ? OUTCOME[d.resolution] : null;
+  const needsDecision = d.status !== "RESOLVED";
+  return `
+    <div class="card mb">
+      <div class="spread">
+        <div class="grow">
+          <h3 style="margin-bottom:2px">${esc(d.reason)}</h3>
+          <div class="small muted">
+            Case #${d.id} · order <a href="/order-detail.html?id=${d.order_id}">#${d.order_id}</a> ·
+            ${fmt.money(d.order_amount, d.order_currency)} ·
+            ${esc(d.buyer_name || "buyer")} vs ${esc(d.seller_name || "seller")} ·
+            ${fmt.relative(d.created_at)}
+          </div>
+        </div>
+        ${outcome ? `<span class="badge ${outcome[0]}">${esc(outcome[1])}</span>`
+                  : `<span class="badge amber">Open</span>`}
+      </div>
+
+      ${d.resolution_reason ? `<p class="small muted mt">${esc(d.resolution_reason)}</p>` : ""}
+      ${d.seller_response ? `
+        <div class="alert neutral mt"><div><strong>Seller's reply.</strong>
+          ${esc(d.seller_response)}</div></div>` : `
+        <p class="small faint mt">The seller has not replied.</p>`}
+
+      <div class="row mt">
+        <button class="btn small secondary" data-detail="${d.id}">Full case</button>
+        ${needsDecision ? `
+          <button class="btn small" data-resolve="${d.id}" data-outcome="REFUND_BUYER">Refund buyer</button>
+          <button class="btn small secondary" data-resolve="${d.id}" data-outcome="RELEASE_SELLER">Release to seller</button>
+          <button class="btn small ghost" data-resolve="${d.id}" data-outcome="SPLIT">Split</button>` : ""}
+      </div>
+      ${d.onchain_tx_hash ? `<div class="hash mt">${esc(d.onchain_tx_hash)}</div>` : ""}
+    </div>`;
+}
+
+function paint() {
+  const shown = disputes.filter(d =>
+    filter === "open" ? d.status !== "RESOLVED"
+    : filter === "resolved" ? d.status === "RESOLVED"
+    : true);
+
+  $("#list").innerHTML = shown.length
+    ? shown.map(card).join("")
+    : UI.empty({
+        title: disputes.length ? "Nothing in this view" : "No issues raised",
+        text: disputes.length ? "Try another tab."
+                              : "Nobody has reported a problem with an order.",
+      });
+
+  $$("[data-detail]").forEach(b => b.addEventListener("click", () => detail(Number(b.dataset.detail))));
+  $$("[data-resolve]").forEach(b =>
+    b.addEventListener("click", () => resolve(Number(b.dataset.resolve), b.dataset.outcome)));
+}
+
+$$("#tabs button").forEach(button =>
+  button.addEventListener("click", () => {
+    $$("#tabs button").forEach(b => b.classList.remove("on"));
+    button.classList.add("on");
+    filter = button.dataset.filter;
+    paint();
+  }));
+
+async function load() {
+  if (!requireRole("ADMIN")) return;
+  $("#stats").innerHTML = `<div class="stat">${UI.skeletonLines(2)}</div>`.repeat(4);
+  $("#list").innerHTML = `<div class="card mb">${UI.skeletonLines(3)}</div>`;
+  try {
+    disputes = await api("/api/disputes");
+    const open = disputes.filter(d => d.status !== "RESOLVED").length;
+    const refunded = disputes.filter(d => d.resolution === "REFUND_BUYER").length;
+    const released = disputes.filter(d => d.resolution === "RELEASE_SELLER").length;
+    $("#stats").innerHTML = [
+      stat("Cases", fmt.number(disputes.length)),
+      stat("Needing a decision", fmt.number(open)),
+      stat("Refunded", fmt.number(refunded)),
+      stat("Released to seller", fmt.number(released)),
+    ].join("");
+    paint();
+  } catch (err) {
+    $("#list").innerHTML = UI.error(err.message);
+  }
+}
+
+async function detail(id) {
+  const m = modal({ title: `Case #${id}`, wide: true, bodyHtml: UI.loading() });
+  try {
+    const data = await api(`/api/disputes/${id}`);
+    const d = data.dispute;
+    const rec = data.recommended_decision;
+    const ev = rec ? rec.evidence : null;
+
+    $(".modal-body", m.el).innerHTML = `
+      <dl class="kv mb-lg">
+        <dt>Order</dt><dd><a href="/order-detail.html?id=${d.order_id}">#${d.order_id}</a> ·
+          ${fmt.money(d.order_amount, d.order_currency)}</dd>
+        <dt>Reported</dt><dd>${esc(d.reason)} · ${fmt.dateTime(d.created_at)}</dd>
+        <dt>Status</dt><dd>${UI.statusBadge(d.status)}
+          ${d.resolution ? UI.statusBadge(d.resolution) : ""}</dd>
+        <dt>Decided by</dt><dd>${esc(d.decided_by || "—")}</dd>
+      </dl>
+
+      <h4>Buyer's account</h4>
+      <p class="small">${esc(d.evidence) || '<span class="muted">nothing written</span>'}</p>
+      <div class="hash mb-lg">${esc(d.evidence_hash || "—")}</div>
+
+      <h4>Seller's reply</h4>
+      ${d.seller_response
+        ? `<p class="small">${esc(d.seller_response)}</p>
+           <div class="hash mb-lg">${esc(d.seller_response_hash || "—")}</div>`
+        : '<p class="small muted mb-lg">No reply.</p>'}
+
+      ${ev ? `
+        <h4>Decision inputs</h4>
+        <dl class="kv small">
+          <dt>Order status</dt><dd>${esc(ev.order_status)} <span class="faint">(weight ${ev.status_vote})</span></dd>
+          <dt>Seller record</dt><dd>${ev.seller_trust_score}/100 <span class="faint">(weight ${ev.seller_trust_vote})</span></dd>
+          <dt>Order risk score</dt><dd>${(ev.order_fraud_score * 100).toFixed(2)}% <span class="faint">(weight ${ev.fraud_vote})</span></dd>
+          <dt>Seller's past cases</dt><dd>${ev.seller_previous_disputes} (${ev.seller_disputes_lost} lost)</dd>
+          <dt>Buyer's history</dt><dd>${ev.buyer_disputes} cases across ${ev.buyer_orders} orders</dd>
+          <dt>Detail in the accounts</dt><dd>buyer ${ev.buyer_evidence_quality ?? ev.evidence_quality} ·
+            seller ${ev.seller_responded ? ev.seller_response_quality : "no reply"}</dd>
+          <dt>Score</dt><dd><strong>${rec.score}</strong>
+            <span class="faint">(refund ≥ ${ev.thresholds.refund_buyer}, release ≤ ${ev.thresholds.release_seller})</span></dd>
+        </dl>` : ""}
+
+      ${d.onchain_tx_hash ? `
+        <h4 class="mt-lg">On the ledger</h4>
+        <div class="hash">${esc(d.onchain_tx_hash)}</div>` : ""}`;
+  } catch (err) {
+    $(".modal-body", m.el).innerHTML = UI.error(err.message);
+  }
+}
+
+function resolve(id, outcome) {
+  const [, label] = OUTCOME[outcome] || ["", outcome];
+  const m = modal({
+    title: `Settle case #${id}`,
+    bodyHtml: `
+      <div class="alert warn"><div><strong>${esc(label)}.</strong> The escrow contract moves
+        the funds accordingly and the outcome is written to the trust registry. This cannot
+        be undone.</div></div>
+      <div class="mt">
+        <label for="note">Note for the record</label>
+        <textarea id="note" placeholder="Why you decided this way"></textarea>
+        <p class="hint">Kept with the case and shown to both parties.</p>
+      </div>
+      <div id="msg"></div>`,
+    footHtml: `<button class="btn secondary" id="cancel">Cancel</button>
+               <button class="btn" id="ok">Confirm</button>`,
+  });
+  $("#cancel", m.el).addEventListener("click", m.close);
+  $("#ok", m.el).addEventListener("click", async () => {
+    const button = $("#ok", m.el);
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner"></span> Executing on chain…';
+    try {
+      await api(`/api/disputes/${id}/resolve`, {
+        method: "POST",
+        body: {
+          resolution: outcome,
+          note: $("#note", m.el).value.trim() || "Settled by an administrator",
+        },
+      });
+      m.close();
+      toast("Case settled and recorded on chain", "success");
+      load();
+    } catch (err) {
+      $("#msg", m.el).innerHTML = UI.error(err.message);
+      button.disabled = false;
+      button.textContent = "Confirm";
+    }
+  });
+}
+
+load();
+</script>
+</body>
+</html>

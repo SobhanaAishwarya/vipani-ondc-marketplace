@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where our data comes from · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main">
+  <section class="hero" style="padding-block:var(--space-7)">
+    <div class="container">
+      <p class="eyebrow">Transparency</p>
+      <h1 style="max-width:16ch">Where our data comes from</h1>
+      <p class="lead" style="max-width:62ch">
+        This network makes claims about sellers and catalogues. Those claims are worth
+        something only if they can be traced, so every dataset behind them is listed here
+        with its publisher, its licence, the SHA-256 of the exact file that was read, and
+        how many of its rows were loaded.
+      </p>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div id="composition"></div>
+  </section>
+
+  <section class="container">
+    <div class="section-head"><div><h2>Datasets</h2>
+      <p>Read back from the ingestion record, not written by hand.</p></div></div>
+    <div id="datasets"></div>
+  </section>
+
+  <section class="container section">
+    <div class="card">
+      <h2>What is not real</h2>
+      <p class="muted">Being explicit about the gaps matters more than looking complete.</p>
+      <div class="grid grid-2 mt">
+        <div>
+          <h4>Demo accounts and test listings</h4>
+          <p class="small muted">A handful of labelled accounts and two <code>TEST LISTING</code>
+            products exist so the sign-in, payment and issue flows can be exercised. Every one
+            is flagged in the database and badged in the interface.</p>
+
+          <h4 class="mt">Orders and issues start at zero</h4>
+          <p class="small muted">Never pre-populated. They exist only because somebody used
+            the application, so on a fresh install those pages are empty. That is the honest
+            state, and it is not filled in with invented activity.</p>
+
+          <h4 class="mt">No product ratings</h4>
+          <p class="small muted">Neither dataset publishes per-product ratings, so listings
+            show none rather than a made-up number. Review scores exist at the order level and
+            feed the seller's record instead.</p>
+        </div>
+        <div>
+          <h4>Seller performance is observed, not transacted here</h4>
+          <p class="small muted">An imported seller's delivery record describes what they did
+            on the marketplace the data came from. It feeds their score, and it is labelled as
+            imported wherever it appears. It is not counted as trade on this network.</p>
+
+          <h4 class="mt">No dispute data exists in the sources</h4>
+          <p class="small muted">Neither dataset records disputes or refund claims, so none are
+            imported. Low review scores are stored separately and named as what they are.</p>
+
+          <h4 class="mt">No live network connection</h4>
+          <p class="small muted">The protocol flows run against local participants. No
+            production ONDC registry or gateway is contacted, and nothing here comes from the
+            live network.</p>
+
+          <h4 class="mt">No product photographs</h4>
+          <p class="small muted">The datasets ship none, and pairing a real catalogue item with
+            a stock photo of something else would be inventing the product. The artwork on each
+            listing is generated from the item's own name.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <p class="small muted">The same record is available as JSON at
+      <a href="/api/data-sources" target="_blank" rel="noopener noreferrer">/api/data-sources</a>
+      and <a href="/api/data-sources/summary" target="_blank" rel="noopener noreferrer">/api/data-sources/summary</a>.</p>
+  </section>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+function compositionCard(summary) {
+  const r = summary.records;
+  const live = summary.live_activity;
+  const bar = (label, counts) => {
+    const real = counts.PUBLIC_DATASET || 0;
+    const demo = counts.DEMO || 0;
+    const total = counts.total || 1;
+    return `
+      <div style="padding:var(--space-3) 0;border-bottom:1px solid var(--border)">
+        <div class="spread small">
+          <span>${esc(label)}</span>
+          <span class="tnum"><strong>${fmt.number(real)} real</strong>
+            <span class="muted">· ${fmt.number(demo)} demo · ${fmt.number(total)} total</span></span>
+        </div>
+        <div class="meter" style="margin-top:6px;display:flex">
+          <span style="width:${(real / total) * 100}%;background:var(--brand-700);border-radius:0"></span>
+          <span style="width:${(demo / total) * 100}%;background:var(--gold-500);border-radius:0"></span>
+        </div>
+      </div>`;
+  };
+
+  return `
+    <div class="card">
+      <div class="panel-title"><h3 style="margin:0">What is in the database right now</h3>
+        <span class="small muted">counted live</span></div>
+      ${bar("Listings", r.products)}
+      ${bar("Sellers", r.sellers)}
+      ${bar("Accounts", r.users)}
+      <div class="grid grid-3 mt">
+        <div class="stat"><div class="label">Orders</div>
+          <div class="value">${fmt.number(live.orders)}</div>
+          <div class="sub">created by real use</div></div>
+        <div class="stat"><div class="label">Issues raised</div>
+          <div class="value">${fmt.number(live.disputes)}</div></div>
+        <div class="stat"><div class="label">On-chain payments</div>
+          <div class="value">${fmt.number(live.blockchain_transactions)}</div></div>
+      </div>
+    </div>`;
+}
+
+function datasetCard(d) {
+  const share = (d.rows_in_source && d.rows_ingested !== null)
+    ? ((d.rows_ingested / d.rows_in_source) * 100) : null;
+
+  return `
+    <div class="card mb">
+      <div class="spread" style="align-items:flex-start">
+        <div class="grow">
+          <span class="badge ${d.is_live ? "purple" : "blue"} mb">
+            ${d.is_live ? "Live source" : "Public dataset"}</span>
+          <h3 style="margin:6px 0 2px">${esc(d.name)}</h3>
+          <div class="small muted">${esc(d.provider)}</div>
+        </div>
+      </div>
+
+      <div class="grid grid-3 mt mb">
+        <div class="stat"><div class="label">Rows in the file</div>
+          <div class="value" style="font-size:var(--step-2)">${d.rows_in_source === null ? "—" : fmt.tech(d.rows_in_source)}</div></div>
+        <div class="stat"><div class="label">Rows loaded</div>
+          <div class="value" style="font-size:var(--step-2)">${d.rows_ingested === null ? "—" : fmt.tech(d.rows_ingested)}</div>
+          ${share !== null ? `<div class="sub">${share.toFixed(1)}% of the file</div>` : ""}</div>
+        <div class="stat"><div class="label">Retrieved</div>
+          <div class="value" style="font-size:var(--step-2)">${fmt.date(d.retrieved_at)}</div></div>
+      </div>
+
+      <dl class="kv">
+        <dt>Used for</dt><dd>${esc(d.component)}</dd>
+        <dt>Licence</dt><dd>${d.license_url
+          ? `<a href="${esc(d.license_url)}" target="_blank" rel="noopener noreferrer">${esc(d.license_name)}</a>`
+          : esc(d.license_name)}</dd>
+        <dt>Source file</dt><dd class="small"><a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">${esc(d.url)}</a></dd>
+        <dt>SHA-256</dt><dd><span class="hash">${esc(d.file_sha256 || "—")}</span></dd>
+        <dt>Size</dt><dd>${d.file_bytes ? fmt.tech(d.file_bytes) + " bytes" : "—"}</dd>
+        ${d.citation ? `<dt>Citation</dt><dd class="small">${esc(d.citation)}</dd>` : ""}
+      </dl>
+
+      ${d.preprocessing ? `<p class="small mt"><strong>What was done to it.</strong>
+        ${esc(d.preprocessing)}</p>` : ""}
+      ${d.limitations ? `<div class="alert warn mt"><div><strong>Limitations.</strong>
+        ${esc(d.limitations)}</div></div>` : ""}
+    </div>`;
+}
+
+async function load() {
+  const list = $("#datasets");
+  const comp = $("#composition");
+  list.innerHTML = `<div class="card mb">${UI.skeletonLines(5)}</div>`.repeat(2);
+  comp.innerHTML = `<div class="card">${UI.skeletonLines(4)}</div>`;
+  try {
+    const [sources, summary] = await Promise.all([
+      api("/api/data-sources", { auth: false }),
+      api("/api/data-sources/summary", { auth: false }),
+    ]);
+    comp.innerHTML = compositionCard(summary);
+    list.innerHTML = sources.length
+      ? sources.map(datasetCard).join("")
+      : UI.empty({
+          title: "No datasets ingested yet",
+          text: "Run python backend/scripts/seed.py --reset to load them.",
+        });
+  } catch (err) {
+    list.innerHTML = UI.error(err.message);
+    comp.innerHTML = "";
+  }
+}
+load();
+</script>
+</body>
+</html>

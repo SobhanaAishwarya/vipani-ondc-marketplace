@@ -1,0 +1,73 @@
+{
+  "network": "development",
+  "chainId": 1337,
+  "measuredAt": "2026-09-20T07:17:35.340Z",
+  "contracts": {
+    "TrustRegistry": "0x180D179Bbf473A30183Fe858E8416351D2170Fd2",
+    "MarketplaceEscrow": "0x770191B327a9f6cd83B997F68c1ce3c8e6a018dc"
+  },
+  "sampleCount": 7,
+  "minSeconds": 0.011,
+  "maxSeconds": 0.02,
+  "meanSeconds": 0.015,
+  "kpiThresholdSeconds": 30,
+  "allUnderThreshold": true,
+  "samples": [
+    {
+      "operation": "recordTransaction",
+      "seconds": 0.02,
+      "txHash": "0x87b1deef8e77e4f7f9556b23de5b1dd6f47a4571cc10502d7af677d5f76b2202",
+      "blockNumber": 203,
+      "gasUsed": 61463,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "updateTrustScore",
+      "seconds": 0.012,
+      "txHash": "0x93277e8c149af4170da87a329d124cdeee0ba72dc653a38d1020458c31df75b3",
+      "blockNumber": 204,
+      "gasUsed": 31100,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "recordFraudEvent",
+      "seconds": 0.012,
+      "txHash": "0x85d76691bfa8118875a255cc920476d2e344cbf9ab140cfba23a082d55c5acd7",
+      "blockNumber": 205,
+      "gasUsed": 34970,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "escrow.createOrder",
+      "seconds": 0.017,
+      "txHash": "0xe0f6a6e41e0b26b36c170865ff1d2e1b63c27e5aa77064e87cca62468882672c",
+      "blockNumber": 206,
+      "gasUsed": 151428,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "escrow.raiseDispute",
+      "seconds": 0.011,
+      "txHash": "0xb7f393e765f0042358a3344d2f3387215f512fda6bced73069de06f94a7422b4",
+      "blockNumber": 207,
+      "gasUsed": 53917,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "escrow.resolveDispute",
+      "seconds": 0.015,
+      "txHash": "0x2dcb6a6689d29b0478a2e8920f3829f17b8b01f171ab5a40a7d50274c5a5b115",
+      "blockNumber": 208,
+      "gasUsed": 56165,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "recordDispute",
+      "seconds": 0.015,
+      "txHash": "0xb1fcd9b80065509aa36873a593c773bf6734028697d0f17f9160106469bdf4f6",
+      "blockNumber": 209,
+      "gasUsed": 31543,
+      "underThirtySeconds": true
+    }
+  ]
+}

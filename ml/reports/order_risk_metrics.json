@@ -1,0 +1,227 @@
+{
+  "model_name": "order-risk",
+  "predicts": "probability that an order will not complete (cancelled or unavailable)",
+  "IS_NOT": "a fraud probability - the source dataset carries no fraud label",
+  "dataset": {
+    "name": "Olist Brazilian E-Commerce",
+    "licence": "CC BY-NC-SA 4.0 (non-commercial)",
+    "url": "https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce",
+    "real_data": true,
+    "label_definition": "final order_status is not 'delivered', as recorded in the source file, for orders with at least 60 days of observation after purchase",
+    "censoring": "orders purchased within 60 days of the end of the file are excluded, because an order still in transit is not a failed order",
+    "orders_usable": 97208,
+    "rows_dropped": {
+      "still_in_observation_window": 1458,
+      "no_line_items": 775
+    },
+    "base_failure_rate": 0.022436
+  },
+  "protocol": {
+    "split": "temporal",
+    "cutoff": "2018-05-18T09:13:19",
+    "train_fraction": 0.8,
+    "train_rows": 77766,
+    "test_rows": 19442,
+    "train_failures": 1888,
+    "test_failures": 293,
+    "leakage_controls": "History features built with an expanding window in time order, so an order never sees itself or anything later. No post-order column (delivery date, review, final status) is a feature. Thresholds and calibration fitted on the training period only.",
+    "random_state": 42
+  },
+  "majority_class_baseline_accuracy": 0.9849295339985599,
+  "why_accuracy_is_not_the_headline": "Predicting that no order ever fails scores 98.49% accuracy on this test period while catching nothing. PR-AUC and recall at the operating threshold are what the model is judged on.",
+  "results": [
+    {
+      "model": "LogisticRegression",
+      "accuracy": 0.7945170249974283,
+      "precision": 0.026356192425793245,
+      "recall": 0.3515358361774744,
+      "f1": 0.04903594382289931,
+      "roc_auc": 0.6263685340237337,
+      "pr_auc": 0.02868320482200987,
+      "brier": 0.20385583449738168,
+      "confusion_matrix": {
+        "true_negative": 15344,
+        "false_positive": 3805,
+        "false_negative": 190,
+        "true_positive": 103
+      }
+    },
+    {
+      "model": "RandomForest",
+      "accuracy": 0.984415183623084,
+      "precision": 0.2222222222222222,
+      "recall": 0.013651877133105802,
+      "f1": 0.02572347266881029,
+      "roc_auc": 0.5971056509068366,
+      "pr_auc": 0.036848559726804314,
+      "brier": 0.0232467532979868,
+      "confusion_matrix": {
+        "true_negative": 19135,
+        "false_positive": 14,
+        "false_negative": 289,
+        "true_positive": 4
+      }
+    },
+    {
+      "model": "XGBoost",
+      "accuracy": 0.8698693550046291,
+      "precision": 0.02505307855626327,
+      "recall": 0.20136518771331058,
+      "f1": 0.0445619335347432,
+      "roc_auc": 0.5868990030935771,
+      "pr_auc": 0.03790190816913326,
+      "brier": 0.12242576479911804,
+      "confusion_matrix": {
+        "true_negative": 16853,
+        "false_positive": 2296,
+        "false_negative": 234,
+        "true_positive": 59
+      }
+    }
+  ],
+  "selected_model": "RandomForest",
+  "model_selection": {
+    "rule": "highest PR-AUC, then every model within one bootstrap standard error of it treated as tied, then only those usable as a gate (graded score, probes strictly ordered), then the best ROC-AUC among those, then the simpler model",
+    "bootstrap_resamples": 300,
+    "pr_auc_standard_error": {
+      "LogisticRegression": 0.00404,
+      "RandomForest": 0.00713,
+      "XGBoost": 0.00859
+    },
+    "statistically_tied": [
+      "RandomForest",
+      "XGBoost"
+    ],
+    "serving_usability": {
+      "LogisticRegression": {
+        "share_of_test_orders_scored_above_zero": 1.0,
+        "distinct_scores_emitted": 18600,
+        "probe_safe": 0.55304555,
+        "probe_risky": 0.89838624,
+        "separates_the_probes": true,
+        "usable_as_a_gate": true
+      },
+      "RandomForest": {
+        "share_of_test_orders_scored_above_zero": 0.9997,
+        "distinct_scores_emitted": 18245,
+        "probe_safe": 0.13721016,
+        "probe_risky": 0.45971083,
+        "separates_the_probes": true,
+        "usable_as_a_gate": true
+      },
+      "XGBoost": {
+        "share_of_test_orders_scored_above_zero": 1.0,
+        "distinct_scores_emitted": 19003,
+        "probe_safe": 0.17606659,
+        "probe_risky": 0.69827324,
+        "separates_the_probes": true,
+        "usable_as_a_gate": true
+      }
+    },
+    "rejected_as_unservable": [],
+    "selected": "RandomForest"
+  },
+  "calibration": {
+    "method": "isotonic, fitted on the last 15% of the training period",
+    "brier_before": 0.0232467532979868,
+    "brier_after": 0.015092200581791119,
+    "pr_auc_after": 0.024788590382622936
+  },
+  "operating_point": {
+    "high_threshold": 0.968944099378882,
+    "medium_threshold": 0.04487284997119578,
+    "share_of_orders_held": 0.00010287007509515482,
+    "share_of_orders_warned": 0.0007200905256660837,
+    "threshold_rule": "warn at max(90th percentile of training scores, 2x base failure rate); hold at max(99th percentile, 5x base failure rate, 1.5x the warn level)",
+    "precision_at_high_threshold": 1.0,
+    "recall_at_high_threshold": 0.006825938566552901
+  },
+  "feature_importances": {
+    "seller_prior_failure_rate": 0.14714,
+    "category_prior_failure_rate": 0.13537,
+    "seller_prior_orders": 0.12573,
+    "price_vs_category_mean": 0.12493,
+    "avg_item_price": 0.09573,
+    "order_value": 0.09436,
+    "log_order_value": 0.09317,
+    "hour_of_day": 0.08482,
+    "day_of_week": 0.05253,
+    "seller_is_new": 0.01414,
+    "is_weekend": 0.00963,
+    "item_count": 0.00893,
+    "is_night": 0.00824,
+    "buyer_prior_orders": 0.00272,
+    "buyer_is_new": 0.00254
+  },
+  "serving_feature_range": {
+    "order_value": [
+      11.99,
+      990.0
+    ],
+    "log_order_value": [
+      2.5642,
+      6.8987
+    ],
+    "item_count": [
+      1.0,
+      3.0
+    ],
+    "avg_item_price": [
+      10.99,
+      899.9575
+    ],
+    "hour_of_day": [
+      0.0,
+      23.0
+    ],
+    "day_of_week": [
+      0.0,
+      6.0
+    ],
+    "is_night": [
+      0.0,
+      1.0
+    ],
+    "is_weekend": [
+      0.0,
+      1.0
+    ],
+    "seller_prior_orders": [
+      0.0,
+      1224.0
+    ],
+    "seller_prior_failure_rate": [
+      0.0028,
+      0.079
+    ],
+    "seller_is_new": [
+      0.0,
+      1.0
+    ],
+    "category_prior_failure_rate": [
+      0.0095,
+      0.0802
+    ],
+    "price_vs_category_mean": [
+      0.0888,
+      6.0439
+    ],
+    "buyer_prior_orders": [
+      0.0,
+      1.0
+    ],
+    "buyer_is_new": [
+      0.0,
+      1.0
+    ]
+  },
+  "limitations": [
+    "An undelivered order is not proof of fraud. It can be a seller out of stock, a buyer who changed their mind, or a payment that never cleared. This model measures the risk that an order will not complete, and the project does not present it as fraud detection.",
+    "603 orders marked `unavailable` carry no line items at all and therefore have none of the features. They are excluded, which removes a real failure mode from the sample and means recall here is measured against the failures that could be represented, not against every failure.",
+    "The training data is a Brazilian marketplace, 2016-2018. Applying it to orders in this prototype transfers that marketplace's failure patterns; a deployment with its own history should retrain on that history.",
+    "Only features available in BOTH the source dataset and this application are used, so signals a real platform would have (device, payment instrument, address history) are absent.",
+    "Inputs are clipped to the range seen during training before scoring, so an order far larger than anything in the source dataset is treated as the largest the model has an opinion about rather than as an unseen point.",
+    "Roughly 2.2% of orders failed, so the positive class is small and the confidence interval around recall is correspondingly wide."
+  ],
+  "generated_at": "2026-11-05T13:20:48"
+}

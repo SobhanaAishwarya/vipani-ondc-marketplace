@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How this network works · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main">
+  <section class="hero" style="padding-block:var(--space-7)">
+    <div class="container">
+      <p class="eyebrow">How this works</p>
+      <h1 style="max-width:18ch">An open network, with the receipts left in</h1>
+      <p class="lead" style="max-width:60ch">
+        Vipani is a working prototype of an open commerce network: buyers and sellers
+        meet through a shared protocol rather than inside one company's marketplace,
+        a seller's record follows them, and the money is held by a contract nobody
+        can quietly edit.
+      </p>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="grid grid-3">
+      <div class="card">
+        <div class="badge brand mb">1 · Discovery</div>
+        <h3>Finding things</h3>
+        <p class="small muted">Search runs across the whole catalogue. What you get back is
+          ranked by how well an item matches what you have been looking at, combined with
+          the seller's own record — so a seller who delivers well is easier to find.</p>
+      </div>
+      <div class="card">
+        <div class="badge brand mb">2 · Checks</div>
+        <h3>Before money moves</h3>
+        <p class="small muted">Every order is scored for the risk that it will not complete,
+          using a model trained on real order outcomes. Most orders pass without noticing.
+          A small number are held for a person to look at.</p>
+      </div>
+      <div class="card">
+        <div class="badge brand mb">3 · Settlement</div>
+        <h3>Payment and proof</h3>
+        <p class="small muted">Payment goes into an escrow contract, not to the seller. It is
+          released when you confirm the order arrived, refunded if it does not, and every step
+          leaves a record on a public ledger.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="card" style="padding:var(--space-7)">
+      <h2>What we can and cannot claim</h2>
+      <div class="prose mt">
+        <p class="muted">Being precise about this matters more than sounding impressive, so
+          here is the honest position.</p>
+
+        <h3>This is a prototype, not a certified network participant</h3>
+        <p class="small muted">The architecture follows the ideas behind India's Open Network
+          for Digital Commerce, and the protocol flows are modelled locally. It is
+          <strong>not connected to the production ONDC network</strong> and holds no network
+          certification. Joining that network needs credentials and infrastructure that are
+          not available to a project like this, and the work does not pretend otherwise.</p>
+
+        <h3>The money is test money</h3>
+        <p class="small muted">Payments run on an Ethereum test network with valueless test
+          ether. The contracts, the escrow, the signatures and the block confirmations are all
+          real; the value being moved is not.</p>
+
+        <h3>The catalogue comes from public datasets</h3>
+        <p class="small muted">Sellers and listings were imported from licensed public
+          datasets, and each one carries its source. Nothing in the catalogue was invented to
+          fill the page. You can see every dataset, with file checksums and row counts, on the
+          <a href="/data-sources.html">data sources</a> page.</p>
+
+        <h3>Automated decisions are demonstrations</h3>
+        <p class="small muted">When an issue is decided automatically, that is a working
+          decision mechanism — not legally binding arbitration. A real network would put a
+          person, and a legal framework, behind that step.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="section-head"><div><h2>The network in numbers</h2>
+      <p>Read from the live database, not from a slide.</p></div></div>
+    <div class="grid grid-4" id="numbers"></div>
+  </section>
+
+  <section class="container section">
+    <div class="card raised" style="background:var(--ink-900);color:#fff;padding:var(--space-7)">
+      <h2 style="color:#fff">Look under the bonnet</h2>
+      <p style="color:rgba(255,255,255,.85);max-width:56ch">
+        Every figure in this interface can be traced back to something you can check yourself —
+        a dataset with a checksum, a contract on a public chain, or a model report with its
+        protocol written down.
+      </p>
+      <div class="row mt">
+        <a class="btn secondary" href="/data-sources.html">Where the data comes from</a>
+        <a class="btn secondary" href="/docs" target="_blank" rel="noopener">Developer API</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+async function load() {
+  const host = $("#numbers");
+  host.innerHTML = `<div class="stat">${UI.skeletonLines(2)}</div>`.repeat(4);
+  try {
+    const [summary, chain] = await Promise.all([
+      api("/api/data-sources/summary", { auth: false }),
+      api("/api/blockchain/status", { auth: false }).catch(() => null),
+    ]);
+    const stat = (label, value, sub) => `
+      <div class="stat"><div class="label">${esc(label)}</div>
+      <div class="value">${value}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+
+    host.innerHTML = [
+      stat("Listings", fmt.number(summary.records.products.total),
+           `${fmt.number(summary.records.products.PUBLIC_DATASET)} from public datasets`),
+      stat("Sellers", fmt.number(summary.records.sellers.total), "on the network"),
+      stat("Orders placed here", fmt.number(summary.live_activity.orders),
+           "created by real use of this application"),
+      stat("Settlement network", chain?.connected ? esc(chain.network) : "offline",
+           chain?.connected ? `block ${fmt.tech(chain.latest_block)}` : "not reachable right now"),
+    ].join("");
+  } catch (err) {
+    host.innerHTML = UI.error(err.message);
+  }
+}
+load();
+</script>
+</body>
+</html>

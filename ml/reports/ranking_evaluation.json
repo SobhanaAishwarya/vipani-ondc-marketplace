@@ -1,0 +1,126 @@
+{
+  "DATA_LABEL": "OFFLINE RECOMMENDATION EVALUATION on real purchase histories from the UCI Online Retail II dataset (CC BY 4.0). These are ranking-quality metrics computed on a temporal hold-out. They are NOT click-through rates, NOT an A/B test, and NOT a measurement of live user behaviour.",
+  "metric_family": "offline ranking quality (top-K retrieval)",
+  "dataset": {
+    "name": "UCI Online Retail II",
+    "licence": "CC BY 4.0",
+    "url": "https://doi.org/10.24432/C5CG6D",
+    "usable_transaction_lines": 802632,
+    "rows_dropped_in_cleaning": {
+      "non_product_code": 2927,
+      "cancellation": 19494,
+      "no_customer_id": 242257,
+      "non_positive": 61
+    }
+  },
+  "protocol": {
+    "split": "temporal hold-out",
+    "cutoff": "2011-09-11T12:13:00",
+    "train_fraction_of_timeline": 0.8,
+    "training_interactions": 392102,
+    "candidate_items": 4903,
+    "customers_eligible": 2166,
+    "customers_evaluated": 1000,
+    "customers_skipped_short_history": 643,
+    "customers_skipped_no_new_item": 70,
+    "minimum_training_items": 5,
+    "ground_truth": "test-period items the customer had not bought before the cutoff",
+    "already_purchased_items_excluded_from_ranking": true,
+    "seed": 20260920
+  },
+  "results": {
+    "random": {
+      "at_k": {
+        "5": {
+          "precision": 0.0072,
+          "recall": 0.00116,
+          "map": 0.00342,
+          "ndcg": 0.00731,
+          "hit_rate": 0.035
+        },
+        "10": {
+          "precision": 0.007,
+          "recall": 0.00214,
+          "map": 0.00224,
+          "ndcg": 0.00715,
+          "hit_rate": 0.062
+        },
+        "20": {
+          "precision": 0.0066,
+          "recall": 0.00364,
+          "map": 0.00157,
+          "ndcg": 0.0072,
+          "hit_rate": 0.105
+        }
+      },
+      "catalogue_coverage_at_10": 0.87905
+    },
+    "popularity": {
+      "at_k": {
+        "5": {
+          "precision": 0.0496,
+          "recall": 0.0122,
+          "map": 0.02599,
+          "ndcg": 0.04946,
+          "hit_rate": 0.195
+        },
+        "10": {
+          "precision": 0.041,
+          "recall": 0.01748,
+          "map": 0.01769,
+          "ndcg": 0.04469,
+          "hit_rate": 0.287
+        },
+        "20": {
+          "precision": 0.0349,
+          "recall": 0.02828,
+          "map": 0.01293,
+          "ndcg": 0.04298,
+          "hit_rate": 0.401
+        }
+      },
+      "catalogue_coverage_at_10": 0.01183
+    },
+    "hybrid": {
+      "at_k": {
+        "5": {
+          "precision": 0.0742,
+          "recall": 0.02084,
+          "map": 0.04672,
+          "ndcg": 0.07929,
+          "hit_rate": 0.269
+        },
+        "10": {
+          "precision": 0.0661,
+          "recall": 0.03395,
+          "map": 0.03465,
+          "ndcg": 0.07554,
+          "hit_rate": 0.395
+        },
+        "20": {
+          "precision": 0.0562,
+          "recall": 0.05387,
+          "map": 0.02748,
+          "ndcg": 0.07403,
+          "hit_rate": 0.52
+        }
+      },
+      "catalogue_coverage_at_10": 0.10565
+    }
+  },
+  "headline": {
+    "metric": "NDCG@10",
+    "popularity_baseline": 0.04469,
+    "hybrid_engine": 0.07554,
+    "relative_change_percent": 69.03
+  },
+  "limitations": [
+    "Offline ranking quality is a proxy for usefulness, not a measure of user behaviour. It cannot show that recommendations would be clicked or that sales would rise.",
+    "The log records purchases only. There are no views, no impressions and no negative feedback, so an item that was never bought is treated as not relevant when it may simply never have been seen.",
+    "Online Retail II is a single UK gift retailer. Every candidate item belongs to one seller and one category, so the matching-score re-ranking (seller trust, category affinity, price band) has almost no signal to work with here. It is exercised, not evaluated.",
+    "The dataset has no ratings, so the rating term of the popularity score falls back to its prior for every item and contributes no ordering.",
+    "The catalogue is a snapshot: items are ranked as they exist now, while the purchases span 2009-2011.",
+    "Customers whose history is shorter than 5 items are excluded, so these figures describe returning customers and say nothing about the cold-start case."
+  ],
+  "generated_at": "2026-09-24T21:17:09"
+}

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight"></main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+const orderId = Number(new URLSearchParams(location.search).get("id"));
+let order = null;
+let chain = null;
+let tx = null;
+
+const JOURNEY = [
+  { key: "placed",    label: "Order placed",      at: o => o.created_at },
+  { key: "paid",      label: "Payment held",      hint: "Kept in escrow, not paid out yet" },
+  { key: "shipped",   label: "Shipped",           hint: "On its way to you" },
+  { key: "delivered", label: "Delivered" },
+  { key: "done",      label: "Payment released",  hint: "Sent to the seller once you confirmed" },
+];
+
+function reached(status) {
+  return { CREATED: 0, AWAITING_PAYMENT: 0, FRAUD_FLAGGED: 0, CONFIRMED: 1,
+           SHIPPED: 2, DELIVERED: 3, COMPLETED: 4, DISPUTED: 2, REFUNDED: 4,
+           CANCELLED: 0 }[status] ?? 0;
+}
+
+async function load() {
+  if (!requireRole("BUYER")) return;
+  $("#main").innerHTML = `<div class="split"><div>${UI.skeletonLines(5)}</div>
+                          <div class="rail">${UI.skeletonLines(3)}</div></div>`;
+  try {
+    order = await api(`/api/orders/${orderId}`);
+  } catch (err) {
+    $("#main").innerHTML = UI.error(err.message);
+    return;
+  }
+  if (order.blockchain_tx_hash) {
+    tx = await api(`/api/blockchain/transaction/${orderId}`).catch(() => null);
+  }
+  render();
+}
+
+function render() {
+  const step = reached(order.status);
+  const paid = Boolean(order.blockchain_tx_hash);
+  const canConfirm = ["SHIPPED", "DELIVERED"].includes(order.status);
+  const canReport = paid && ["CONFIRMED", "SHIPPED", "DELIVERED", "COMPLETED"].includes(order.status);
+
+  $("#main").innerHTML = `
+    <nav class="small muted mb"><a href="/orders.html">Your orders</a> › Order #${order.id}</nav>
+
+    <div class="spread mb-lg" style="align-items:flex-start">
+      <div>
+        <h1 style="margin-bottom:4px">${esc(order.product_name || "Order")}</h1>
+        <p class="muted" style="margin:0">Order #${order.id} · placed ${fmt.dateTime(order.created_at)}</p>
+      </div>
+      ${UI.statusBadge(order.status)}
+    </div>
+
+    ${order.status === "FRAUD_FLAGGED" ? UI.riskNotice("HIGH") : ""}
+    ${order.status === "AWAITING_PAYMENT" ? `
+      <div class="alert info mb">
+        <div><strong>This order isn't paid yet.</strong> Nothing has been taken from you, and the
+        seller has not been asked to ship. You can complete the payment below.</div>
+      </div>` : ""}
+
+    <div class="split">
+      <div class="stack-lg">
+        <div class="card">
+          <h3>Progress</h3>
+          <div class="timeline mt">
+            ${JOURNEY.map((s, i) => `
+              <div class="tl-item ${i < step ? "done" : i === step ? "now" : ""}">
+                <div class="what">${esc(s.label)}</div>
+                ${s.at && s.at(order) ? `<div class="when">${fmt.dateTime(s.at(order))}</div>`
+                  : s.hint ? `<div class="when">${esc(s.hint)}</div>` : ""}
+              </div>`).join("")}
+          </div>
+          ${order.status === "DISPUTED"
+            ? `<div class="alert warn mt"><div>You reported an issue with this order, so the
+                 payment is on hold while it is looked at.
+                 <a href="/disputes.html">Track the case</a>.</div></div>` : ""}
+        </div>
+
+        <div class="card">
+          <h3>Item</h3>
+          <div class="spread mt">
+            <div class="cluster grow">
+              <div style="width:64px;height:64px;border-radius:12px;overflow:hidden;flex:none">
+                ${thumbArt(order.product_name || "", "")}
+              </div>
+              <div>
+                <a href="/product-detail.html?id=${order.product_id}" style="font-weight:560">
+                  ${esc(order.product_name || "Item")}</a>
+                <div class="small muted">${esc(order.seller_name || "")} · quantity ${order.quantity}</div>
+              </div>
+            </div>
+            <strong>${fmt.money(order.amount, order.currency)}</strong>
+          </div>
+        </div>
+
+        <div class="card" id="receipt">
+          <div class="spread">
+            <h3 style="margin:0">Payment receipt</h3>
+            ${paid ? `<button class="linkbtn small" id="print-receipt">Print</button>` : ""}
+          </div>
+          <div class="mt">${paid ? UI.loading("Reading the ledger…") : UI.empty({
+            title: "Nothing paid yet",
+            text: "A receipt appears here once payment is confirmed.",
+          })}</div>
+        </div>
+      </div>
+
+      <aside class="rail stack">
+        <div class="card">
+          <h3>What you can do</h3>
+          <div class="stack-sm mt">
+            ${order.status === "AWAITING_PAYMENT"
+              ? `<button class="btn block" id="pay">Complete payment</button>` : ""}
+            ${canConfirm
+              ? `<button class="btn block" id="confirm">I've received this order</button>` : ""}
+            ${canReport
+              ? `<button class="btn block secondary" id="report">Report an issue</button>` : ""}
+            <a class="btn block ghost" href="/products.html">Keep shopping</a>
+          </div>
+          ${canConfirm ? `<p class="small muted mt">Confirming releases your payment to the
+            seller, so only do it once the order has actually arrived.</p>` : ""}
+        </div>
+
+        <div class="card sunk">
+          <h4>Delivering to</h4>
+          <p class="small muted" style="margin:0">
+            ${[order.shipping_name, order.shipping_address,
+               [order.shipping_city, order.shipping_postcode].filter(Boolean).join(" ")]
+              .filter(Boolean).map(esc).join("<br>") || "No address was recorded for this order"}
+          </p>
+        </div>
+      </aside>
+    </div>`;
+
+  if (paid) paintReceipt();
+
+  const pay = $("#pay");
+  if (pay) pay.addEventListener("click", resumePayment);
+  const confirmButton = $("#confirm");
+  if (confirmButton) confirmButton.addEventListener("click", () => confirmDelivery(confirmButton));
+  const report = $("#report");
+  if (report) report.addEventListener("click", openIssue);
+  const print = $("#print-receipt");
+  if (print) print.addEventListener("click", () => window.print());
+}
+
+function paintReceipt() {
+  $("#receipt .mt").innerHTML = UI.blockchainCard(tx);
+}
+
+async function chainInfo() {
+  if (!chain) chain = await api("/api/blockchain/status", { auth: false });
+  return chain;
+}
+
+/* The escrow payment for an order that was placed but not paid. The calldata
+   comes from the server, so the browser never has to encode a contract call. */
+async function resumePayment() {
+  const button = $("#pay");
+  button.disabled = true;
+  button.innerHTML = '<span class="spinner"></span> Preparing…';
+  try {
+    const escrow = await api(`/api/orders/${order.id}/escrow-intent`);
+    if (!escrow.ready) throw new Error(escrow.reason || "Payment is not available for this order.");
+    button.innerHTML = '<span class="spinner"></span> Confirm in your wallet…';
+    const txHash = await Wallet.payEscrow(escrow);
+    button.innerHTML = '<span class="spinner"></span> Confirming on the network…';
+    await api("/api/blockchain/record-transaction", {
+      method: "POST", body: { order_id: order.id, tx_hash: txHash },
+    });
+    toast("Payment confirmed", "success");
+    load();
+  } catch (err) {
+    toast(err.message, "error");
+    button.disabled = false;
+    button.textContent = "Complete payment";
+  }
+}
+
+async function confirmDelivery(button) {
+  const original = button.innerHTML;
+  button.disabled = true;
+  try {
+    let query = "new_status=COMPLETED";
+    // Releasing escrowed funds is the buyer's act, so the buyer signs it. The
+    // server verifies the receipt before it records anything.
+    if (order.escrow_order_id) {
+      button.innerHTML = '<span class="spinner"></span> Confirm in your wallet…';
+      const info = await chainInfo();
+      const txHash = await Wallet.confirmDeliveryOnChain(info, order.escrow_order_id);
+      button.innerHTML = '<span class="spinner"></span> Releasing payment…';
+      await Wallet.waitForReceipt(txHash);
+      query += `&tx_hash=${encodeURIComponent(txHash)}`;
+    }
+    await api(`/api/orders/${order.id}/status?${query}`, { method: "POST" });
+    toast("Thanks — the seller has been paid", "success");
+    load();
+  } catch (err) {
+    toast(err.message, "error");
+    button.disabled = false;
+    button.innerHTML = original;
+  }
+}
+
+/* ------------------------------------------------------------ report an issue
+   A support conversation, not a legal form. The buyer picks what went wrong,
+   says what happened, and attaches what they have; the blockchain part is
+   mentioned once, in plain words, at the point where it matters.            */
+function openIssue() {
+  const m = modal({
+    title: "Report an issue",
+    wide: true,
+    bodyHtml: `
+      <p class="muted">Order #${order.id} · ${esc(order.product_name || "")}</p>
+      <div class="mt">
+        <label for="reason">What went wrong?</label>
+        <select id="reason">
+          <option>Item not delivered</option>
+          <option>Item damaged on arrival</option>
+          <option>Wrong item received</option>
+          <option>Item not as described</option>
+          <option>Seller unresponsive</option>
+          <option>Partial delivery</option>
+        </select>
+      </div>
+      <div class="mt">
+        <label for="evidence">Tell us what happened</label>
+        <textarea id="evidence" placeholder="Dates, tracking numbers, what the seller said…"></textarea>
+        <p class="hint">What you write stays private to this case. A fingerprint of it is
+          saved to the public ledger, which proves later that nobody edited your account
+          of events — without publishing a word of it.</p>
+      </div>
+      <div id="issue-result"></div>`,
+    footHtml: `<button class="btn secondary" id="cancel">Cancel</button>
+               <button class="btn" id="submit">Submit</button>`,
+  });
+
+  $("#cancel", m.el).addEventListener("click", m.close);
+  $("#submit", m.el).addEventListener("click", async () => {
+    const button = $("#submit", m.el);
+    button.disabled = true;
+    button.innerHTML = '<span class="spinner"></span> Submitting…';
+    try {
+      const payload = {
+        order_id: order.id,
+        reason: $("#reason", m.el).value,
+        evidence: $("#evidence", m.el).value.trim(),
+      };
+
+      // Step 1: hold the escrowed funds. Only the buyer can do that on chain.
+      const prep = await api("/api/disputes/prepare", { method: "POST", body: payload });
+      if (prep.raise_on_chain) {
+        button.innerHTML = '<span class="spinner"></span> Confirm in your wallet…';
+        const info = await chainInfo();
+        const txHash = await Wallet.raiseDisputeOnChain(info, prep.escrow_order_id, prep.evidence_hash);
+        button.innerHTML = '<span class="spinner"></span> Putting the payment on hold…';
+        await Wallet.waitForReceipt(txHash);
+        button.innerHTML = '<span class="spinner"></span> Submitting…';
+      }
+
+      const res = await api("/api/disputes", { method: "POST", body: payload });
+      const d = res.decision;
+      const tone = d.resolution === "REFUND_BUYER" ? "success"
+                 : d.resolution === "ESCALATE_ADMIN" ? "warn" : "info";
+      const said = {
+        REFUND_BUYER: "Your money is being returned.",
+        RELEASE_SELLER: "We could not find grounds to hold the payment, so it goes to the seller.",
+        SPLIT: "The payment has been split between you and the seller.",
+        ESCALATE_ADMIN: "This one needs a person to look at it. We'll come back to you.",
+      }[d.resolution] || d.resolution;
+
+      $("#issue-result", m.el).innerHTML = `
+        <div class="alert ${tone} mt"><div>
+          <strong>${esc(said)}</strong>
+          <div class="small mt">${d.reasons.map(r => esc(r)).join(" · ")}</div>
+        </div></div>`;
+      button.outerHTML = `<a class="btn" href="/disputes.html">Track this case</a>`;
+      toast("Issue reported", "success");
+    } catch (err) {
+      $("#issue-result", m.el).innerHTML = UI.error(err.message);
+      button.disabled = false;
+      button.textContent = "Submit";
+    }
+  });
+}
+
+load();
+</script>
+</body>
+</html>

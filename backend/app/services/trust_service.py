@@ -1,180 +1,367 @@
-"""Trust score computation — the multi-factor formula database/schema.sql's
-`trust_scores` table documents (transaction success, delivery success,
-ratings, complaints, disputes, fraud probability, refund ratio, late
-delivery, order completion, seller age), distinct from the simpler
-on-chain event-delta model in contracts/TrustScore.sol.
+"""Decentralized trust scoring.
 
-One assumption worth being explicit about: there's no SLA/expected-delivery
-column anywhere in the schema, so "late delivery" is computed against an
-assumed fixed delivery window (LATE_DELIVERY_SLA_DAYS) rather than a
-per-order deadline. That's a documented modeling assumption, not a made-up
-number pretending to be real data — every input to the formula besides the
-SLA constant comes from real rows.
+THE FORMULA (documented in docs/trust-scoring.md and reproduced here so the
+code and the documentation cannot drift apart).
+
+A seller's trust score is the sum of five components, each with a fixed maximum,
+clamped to the range 0..100:
+
+    Trust Score = Transaction + Rating + Verification + Dispute + Fraud
+
+  1. Transaction component  (max 35)
+       success_rate      = successful / (successful + cancelled)      in 0..1
+       volume_factor     = min(1, log10(1 + successful) / log10(51))  in 0..1
+       component         = 35 * (0.70 * success_rate + 0.30 * volume_factor)
+     Rationale: a seller with 100% success over 2 orders should not outrank a
+     seller with 97% success over 400 orders, so both quality and volume count.
+
+  2. Rating component       (max 25)
+       component = 25 * (average_rating / 5)
+
+  3. Verification component (max 15)
+       VERIFIED 15 | PENDING 7 | UNVERIFIED 0
+
+  4. Dispute component      (max 15, a penalty applied against the maximum)
+       dispute_rate = disputes / max(1, total_transactions)
+       loss_rate    = disputes_lost / max(1, disputes)
+       component    = 15 * (1 - min(1, 2.0 * dispute_rate)) * (1 - 0.5 * loss_rate)
+
+  5. Fraud-history component (max 10, a penalty applied against the maximum)
+       component = 10 * (0.6 ** fraud_flags)
+     Each confirmed fraud flag removes 40% of the remaining fraud credit, so the
+     penalty is heavy for the first flag and asymptotically approaches zero.
+
+  New sellers with no history start at NEUTRAL_START = 50.0 so that they are
+  neither trusted nor blacklisted before any evidence exists (the cold-start
+  problem). Once a seller has at least one completed transaction the formula
+  above takes over completely.
+
+The score is stored in the database AND mirrored to the TrustRegistry smart
+contract, so the on-chain copy provides a tamper-evident audit trail that no
+single marketplace operator can silently rewrite.
 """
+from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import timedelta
-from decimal import Decimal
+import math
+from dataclasses import asdict, dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.core.cache import cache_delete
-from app.models.dispute import Dispute
-from app.models.order import Order, OrderStatus
-from app.models.review import Review
-from app.models.seller import Seller
-from app.models.transaction import Transaction, TransactionStatus
-from app.models.trust_score import TrustScore
+from app.models.models import (
+    ChainEventType,
+    Dispute,
+    DisputeResolution,
+    Order,
+    OrderStatus,
+    Seller,
+    TrustScore,
+    VerificationStatus,
+)
 
-BASE_SCORE = 50.0
-DEFAULT_RATING = 3.0
-LATE_DELIVERY_SLA_DAYS = 5
-SELLER_AGE_BONUS_CAP_DAYS = 365
-MAX_DISPUTE_PENALTY_COUNT = 10
+NEUTRAL_START = 50.0
+
+MAX_TRANSACTION = 35.0
+MAX_RATING = 25.0
+MAX_VERIFICATION = 15.0
+MAX_DISPUTE = 15.0
+MAX_FRAUD = 10.0
+
+VERIFICATION_POINTS = {
+    VerificationStatus.VERIFIED: MAX_VERIFICATION,
+    VerificationStatus.PENDING: 7.0,
+    VerificationStatus.UNVERIFIED: 0.0,
+}
 
 
 @dataclass
-class TrustMetrics:
-    transaction_success_rate: float
-    delivery_success_rate: float
-    avg_customer_rating: float
-    complaint_ratio: float
-    dispute_count: int
-    fraud_probability: float
-    refund_ratio: float
-    late_delivery_ratio: float
-    order_completion_rate: float
-    seller_age_days: int
+class TrustBreakdownData:
+    transaction_component: float
+    rating_component: float
+    verification_component: float
+    dispute_component: float
+    fraud_component: float
+    raw_total: float
+    final_score: float
+
+    def as_dict(self) -> dict:
+        return asdict(self)
 
 
-def gather_trust_metrics(db: Session, seller_id) -> TrustMetrics:
-    total_orders = db.scalar(select(func.count()).select_from(Order).where(Order.seller_id == seller_id)) or 0
-    delivered_orders = db.scalar(
-        select(func.count())
-        .select_from(Order)
-        .where(Order.seller_id == seller_id, Order.status == OrderStatus.delivered)
-    ) or 0
+def compute_trust(
+    *,
+    successful: int,
+    cancelled: int,
+    disputes: int,
+    disputes_lost: int,
+    fraud_flags: int,
+    average_rating: float,
+    verification: VerificationStatus,
+) -> TrustBreakdownData:
+    """Pure function implementing the documented formula. Unit-testable."""
+    total_tx = successful + cancelled
 
-    late_orders = db.scalar(
-        select(func.count())
-        .select_from(Order)
-        .where(
+    # 1. transactions
+    if total_tx == 0:
+        transaction_component = 0.0
+    else:
+        success_rate = successful / total_tx
+        volume_factor = min(1.0, math.log10(1 + successful) / math.log10(51))
+        transaction_component = MAX_TRANSACTION * (0.70 * success_rate + 0.30 * volume_factor)
+
+    # 2. rating
+    rating_component = MAX_RATING * (max(0.0, min(5.0, average_rating)) / 5.0)
+
+    # 3. verification
+    verification_component = VERIFICATION_POINTS.get(verification, 0.0)
+
+    # 4. disputes
+    dispute_rate = disputes / max(1, total_tx)
+    loss_rate = (disputes_lost / disputes) if disputes else 0.0
+    dispute_component = MAX_DISPUTE * (1 - min(1.0, 2.0 * dispute_rate)) * (1 - 0.5 * loss_rate)
+
+    # 5. fraud history
+    fraud_component = MAX_FRAUD * (0.6**max(0, fraud_flags))
+
+    raw_total = (
+        transaction_component
+        + rating_component
+        + verification_component
+        + dispute_component
+        + fraud_component
+    )
+
+    if total_tx == 0 and disputes == 0 and fraud_flags == 0:
+        # Cold start: no evidence yet, fall back to the neutral baseline but
+        # still credit verification, which is evidence that does exist.
+        final = NEUTRAL_START + (verification_component - MAX_VERIFICATION / 2) * 0.5
+    else:
+        final = raw_total
+
+    final = max(0.0, min(100.0, final))
+    return TrustBreakdownData(
+        transaction_component=round(transaction_component, 2),
+        rating_component=round(rating_component, 2),
+        verification_component=round(verification_component, 2),
+        dispute_component=round(dispute_component, 2),
+        fraud_component=round(fraud_component, 2),
+        raw_total=round(raw_total, 2),
+        final_score=round(final, 2),
+    )
+
+
+def get_or_create_trust_row(db: Session, seller_id: int) -> TrustScore:
+    row = db.query(TrustScore).filter(TrustScore.seller_id == seller_id).first()
+    if row is None:
+        row = TrustScore(seller_id=seller_id, score=NEUTRAL_START)
+        db.add(row)
+        db.flush()
+    return row
+
+
+def refresh_counters(db: Session, seller_id: int) -> TrustScore:
+    """Recount a seller's history directly from orders/disputes (no drift)."""
+    row = get_or_create_trust_row(db, seller_id)
+
+    successful = (
+        db.query(func.count(Order.id))
+        .filter(
             Order.seller_id == seller_id,
-            Order.status == OrderStatus.delivered,
-            Order.delivered_at.is_not(None),
-            Order.delivered_at - Order.created_at > timedelta(days=LATE_DELIVERY_SLA_DAYS),
+            Order.status.in_([OrderStatus.COMPLETED, OrderStatus.DELIVERED]),
         )
-    ) or 0
-
-    total_transactions = db.scalar(
-        select(func.count()).select_from(Transaction).where(Transaction.seller_id == seller_id)
-    ) or 0
-    successful_transactions = db.scalar(
-        select(func.count())
-        .select_from(Transaction)
-        .where(Transaction.seller_id == seller_id, Transaction.status == TransactionStatus.success)
-    ) or 0
-    refunded_transactions = db.scalar(
-        select(func.count())
-        .select_from(Transaction)
-        .where(Transaction.seller_id == seller_id, Transaction.status == TransactionStatus.refunded)
-    ) or 0
-    avg_fraud_probability = db.scalar(
-        select(func.avg(Transaction.fraud_probability)).where(Transaction.seller_id == seller_id)
+        .scalar()
+        or 0
+    )
+    cancelled = (
+        db.query(func.count(Order.id))
+        .filter(
+            Order.seller_id == seller_id,
+            Order.status.in_([OrderStatus.CANCELLED, OrderStatus.REFUNDED]),
+        )
+        .scalar()
+        or 0
+    )
+    disputes = (
+        db.query(func.count(Dispute.id)).filter(Dispute.seller_id == seller_id).scalar() or 0
+    )
+    disputes_lost = (
+        db.query(func.count(Dispute.id))
+        .filter(
+            Dispute.seller_id == seller_id,
+            Dispute.resolution.in_(
+                [DisputeResolution.REFUND_BUYER, DisputeResolution.PARTIAL_REFUND]
+            ),
+        )
+        .scalar()
+        or 0
+    )
+    fraud_flags = (
+        db.query(func.count(Order.id))
+        .filter(Order.seller_id == seller_id, Order.status == OrderStatus.FRAUD_FLAGGED)
+        .scalar()
+        or 0
     )
 
-    dispute_count = db.scalar(
-        select(func.count())
-        .select_from(Dispute)
-        .join(Order, Dispute.order_id == Order.id)
-        .where(Order.seller_id == seller_id)
-    ) or 0
+    # Average rating across the seller's rated products.
+    from app.models.models import Product
 
-    avg_rating = db.scalar(select(func.avg(Review.rating)).where(Review.seller_id == seller_id))
+    avg_rating = (
+        db.query(func.avg(Product.rating))
+        .filter(Product.seller_id == seller_id, Product.rating_count > 0)
+        .scalar()
+    )
 
+    # ------------------------------------------------------------------
+    # Observed performance from a real dataset (Phase 3).
+    #
+    # For a seller imported from a public dataset, the counts above are only
+    # this marketplace's own activity - usually nothing. The seller's REAL
+    # delivery history lives in `seller_performance`, recorded by the ingestion
+    # pipeline with its provenance, and is added here so the trust score is
+    # computed from observed behaviour rather than from an empty history.
+    #
+    # Only what the source actually measures is used:
+    #   delivered -> successful, cancelled -> cancelled, review mean -> rating.
+    # The dataset has no dispute or fraud field, so those components stay at
+    # this marketplace's own (live) counts. Late deliveries are recorded by the
+    # pipeline and reported in the UI, but they are NOT folded into the score,
+    # because the published formula has no term for them.
+    # ------------------------------------------------------------------
+    from app.models.models import SellerPerformance
+
+    performance = (
+        db.query(SellerPerformance).filter(SellerPerformance.seller_id == seller_id).first()
+    )
+
+    dataset_rating = None
+    if performance is not None:
+        successful = int(successful) + int(performance.delivered_orders)
+        cancelled = int(cancelled) + int(performance.cancelled_orders)
+        dataset_rating = performance.average_review_score
+
+    row.successful_transactions = int(successful)
+    row.cancelled_transactions = int(cancelled)
+    row.disputes = int(disputes)
+    row.disputes_lost = int(disputes_lost)
+    row.fraud_flags = int(fraud_flags)
+    # Prefer the dataset's real review mean; fall back to product ratings where
+    # the catalogue actually carries them.
+    row.average_rating = float(
+        dataset_rating if dataset_rating is not None else (avg_rating or 0.0)
+    )
+    return row
+
+
+def recalculate_seller_trust(
+    db: Session, seller_id: int, *, push_onchain: bool = True
+) -> tuple[float, TrustBreakdownData]:
+    """Recompute, persist, and (optionally) mirror the score on chain."""
     seller = db.get(Seller, seller_id)
-    seller_age_days = seller.seller_age_days if seller else 0
+    if seller is None:
+        raise ValueError(f"Seller {seller_id} not found")
 
-    return TrustMetrics(
-        transaction_success_rate=_safe_ratio(successful_transactions, total_transactions, default=1.0),
-        delivery_success_rate=_safe_ratio(delivered_orders, total_orders, default=1.0),
-        avg_customer_rating=float(avg_rating) if avg_rating is not None else DEFAULT_RATING,
-        complaint_ratio=_safe_ratio(dispute_count, total_orders, default=0.0),
-        dispute_count=dispute_count,
-        fraud_probability=float(avg_fraud_probability) if avg_fraud_probability is not None else 0.0,
-        refund_ratio=_safe_ratio(refunded_transactions, total_transactions, default=0.0),
-        late_delivery_ratio=_safe_ratio(late_orders, delivered_orders, default=0.0),
-        order_completion_rate=_safe_ratio(delivered_orders, total_orders, default=1.0),
-        seller_age_days=seller_age_days,
+    row = refresh_counters(db, seller_id)
+    breakdown = compute_trust(
+        successful=row.successful_transactions,
+        cancelled=row.cancelled_transactions,
+        disputes=row.disputes,
+        disputes_lost=row.disputes_lost,
+        fraud_flags=row.fraud_flags,
+        average_rating=row.average_rating,
+        verification=seller.verification_status,
     )
 
+    row.score = breakdown.final_score
+    seller.trust_score = breakdown.final_score
+    db.flush()
 
-def _safe_ratio(numerator: int, denominator: int, default: float) -> float:
-    """No orders/transactions yet is a cold-start case, not a 0% success
-    rate — defaulting to a neutral/optimistic value avoids punishing a
-    brand-new seller who simply hasn't transacted yet."""
-    return numerator / denominator if denominator > 0 else default
+    if push_onchain:
+        _mirror_onchain(db, seller, breakdown.final_score)
+
+    db.commit()
+    return breakdown.final_score, breakdown
 
 
-def compute_trust_score(m: TrustMetrics) -> float:
-    """Weights are chosen so the two extremes are reachable exactly:
-    a seller with perfect rates/rating/tenure and zero negatives scores
-    100 (50 base + 15+10+15+10 positive terms); a seller with every rate
-    at its worst and heavy negatives clamps to 0 with room to spare. The
-    clamp still guards the general case since real inputs won't usually
-    sit at either extreme.
+def ensure_seller_onchain(db: Session, seller: Seller) -> bool:
+    """Make sure the seller exists in the TrustRegistry before any write.
+
+    Every registry write (recordTransaction, updateTrustScore, recordDispute)
+    reverts for an unregistered seller. Sellers are normally registered when
+    they link a wallet, but a seller who already had a wallet when the
+    contracts were (re)deployed - every seeded demo seller, or anyone after a
+    fresh Ganache run - would otherwise be skipped silently, and no trust data
+    would ever reach the chain. So the first chain write for a seller
+    registers them. The check reads the CHAIN, not the database flag, because
+    a redeployed contract starts empty.
     """
-    seller_age_bonus = min(m.seller_age_days / SELLER_AGE_BONUS_CAP_DAYS, 1.0) * 10
-    dispute_penalty = min(m.dispute_count, MAX_DISPUTE_PENALTY_COUNT) * 2
+    from web3 import Web3
 
-    score = (
-        BASE_SCORE
-        + 30 * (m.order_completion_rate - 0.5)
-        + 20 * (m.transaction_success_rate - 0.5)
-        + 15 * ((m.avg_customer_rating - 3) / 2)
-        + seller_age_bonus
-        - 15 * m.complaint_ratio
-        - 10 * m.refund_ratio
-        - 10 * m.late_delivery_ratio
-        - 25 * m.fraud_probability
-        - dispute_penalty
+    from app.blockchain.client import get_chain_client
+
+    client = get_chain_client()
+    # Identify by wallet when the seller has one, otherwise by their derived
+    # identity address, so an imported seller still gets an on-chain record.
+    addr = client.seller_identity_address(seller)
+    if not client.available or not client.can_write or not addr:
+        return False
+    addr = Web3.to_checksum_address(addr)
+    try:
+        if client.trust_registry.functions.isRegistered(addr).call():
+            if not seller.onchain_registered:
+                seller.onchain_registered = True
+                db.commit()
+            return True
+    except Exception:  # pragma: no cover - network dependent
+        return False
+
+    profile_hash = Web3.keccak(
+        text=f"seller:{seller.id}:{seller.business_name}:{seller.category}"
     )
-    return round(max(0.0, min(100.0, score)), 2)
-
-
-def trust_score_cache_key(seller_id) -> str:
-    return f"trust_score:current:{seller_id}"
-
-
-def recompute_trust_score(db: Session, seller: Seller) -> TrustScore:
-    """Computes, persists a new time-series row, and syncs the fast-read
-    `Seller.current_trust_score` column. Caller owns the commit.
-
-    Also invalidates the cached current-score read (GET
-    /trust/sellers/{id}) right here, at the single choke point every
-    trust-affecting event (delivery, review, dispute, admin recompute)
-    already funnels through — callers don't each need to remember to
-    invalidate it themselves.
-    """
-    cache_delete(trust_score_cache_key(seller.id))
-    metrics = gather_trust_metrics(db, seller.id)
-    score = compute_trust_score(metrics)
-
-    trust_score = TrustScore(
+    try:
+        result = client.register_seller(addr, profile_hash, int(round(seller.trust_score)))
+    except Exception:  # pragma: no cover
+        return False
+    if not result:
+        return False
+    seller.onchain_registered = True
+    client.persist_record(
+        db,
+        event_type=ChainEventType.SELLER_REGISTERED,
+        result=result,
         seller_id=seller.id,
-        score=Decimal(str(score)),
-        transaction_success_rate=Decimal(str(round(metrics.transaction_success_rate, 4))),
-        delivery_success_rate=Decimal(str(round(metrics.delivery_success_rate, 4))),
-        avg_customer_rating=Decimal(str(round(metrics.avg_customer_rating, 2))),
-        complaint_ratio=Decimal(str(round(metrics.complaint_ratio, 4))),
-        dispute_count=metrics.dispute_count,
-        fraud_probability=Decimal(str(round(metrics.fraud_probability, 4))),
-        refund_ratio=Decimal(str(round(metrics.refund_ratio, 4))),
-        late_delivery_ratio=Decimal(str(round(metrics.late_delivery_ratio, 4))),
-        order_completion_rate=Decimal(str(round(metrics.order_completion_rate, 4))),
     )
-    db.add(trust_score)
+    db.commit()
+    return True
 
-    seller.current_trust_score = Decimal(str(score))
-    return trust_score
+
+def _mirror_onchain(db: Session, seller: Seller, score: float) -> None:
+    """Best-effort write of the trust score to the TrustRegistry contract.
+
+    Failure to reach the chain must never break the marketplace, so this is
+    wrapped defensively; the DB score remains authoritative for the UI and the
+    on-chain copy is the tamper-evident audit record.
+    """
+    from app.blockchain.client import get_chain_client
+
+    client = get_chain_client()
+    seller_identity = client.seller_identity_address(seller)
+    if not client.available or not seller_identity:
+        return
+    if not ensure_seller_onchain(db, seller):
+        return
+    try:
+        result = client.update_trust_score(seller_identity, int(round(score)))
+    except Exception:  # pragma: no cover - network dependent
+        return
+    if not result:
+        return
+
+    row = get_or_create_trust_row(db, seller.id)
+    row.onchain_score = int(round(score))
+    row.onchain_tx_hash = result["tx_hash"]
+    client.persist_record(
+        db,
+        event_type=ChainEventType.TRUST_SCORE_UPDATED,
+        result=result,
+        seller_id=seller.id,
+    )

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seller dashboard · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div class="stack-lg">
+      <div class="spread" style="align-items:flex-start;flex-wrap:wrap;gap:var(--space-4)">
+        <div>
+          <h1 id="shop-name">Your shop</h1>
+          <p class="muted" id="shop-sub"></p>
+        </div>
+        <a class="btn" href="/seller-products.html">Manage listings</a>
+      </div>
+
+      <div class="grid grid-4" id="stats"></div>
+
+      <div class="split rail-sm">
+        <section>
+          <div class="section-head">
+            <div><h2>Orders needing you</h2></div>
+            <a class="btn secondary small" href="/seller-orders.html">All orders</a>
+          </div>
+          <div id="todo"></div>
+        </section>
+
+        <aside class="rail stack">
+          <div class="card" id="trust-card">${""}</div>
+          <div class="card sunk">
+            <h4>How your record is built</h4>
+            <p class="small muted" style="margin:0">Orders you complete raise it. Cancellations,
+              issues found against you and risk flags lower it. The score is published to a
+              public contract, so it is the same number everyone sees.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+const stat = (label, value, sub) => `
+  <div class="stat"><div class="label">${esc(label)}</div>
+  <div class="value">${value}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+
+async function load() {
+  if (!requireRole("SELLER")) return;
+  $("#stats").innerHTML = `<div class="stat">${UI.skeletonLines(2)}</div>`.repeat(4);
+  $("#todo").innerHTML = `<div class="card">${UI.skeletonLines(3)}</div>`;
+  $("#trust-card").innerHTML = UI.skeletonLines(3);
+
+  let seller, orders = [];
+  try {
+    [seller, orders] = await Promise.all([api("/api/sellers/me"), api("/api/orders")]);
+  } catch (err) {
+    $("#stats").innerHTML = UI.error(err.message);
+    return;
+  }
+
+  $("#shop-name").textContent = seller.business_name;
+  $("#shop-sub").innerHTML =
+    `${esc(seller.category)} · ${UI.statusBadge(seller.verification_status)}`;
+
+  const toShip = orders.filter(o => o.status === "CONFIRMED");
+  const inFlight = orders.filter(o => ["SHIPPED", "DELIVERED"].includes(o.status));
+  const completed = orders.filter(o => o.status === "COMPLETED");
+  const earned = {};
+  completed.forEach(o => {
+    const c = o.currency || "INR";
+    earned[c] = (earned[c] || 0) + o.amount;
+  });
+
+  $("#stats").innerHTML = [
+    stat("Ready to ship", fmt.number(toShip.length), toShip.length ? "waiting on you" : "nothing waiting"),
+    stat("In transit", fmt.number(inFlight.length)),
+    stat("Completed", fmt.number(completed.length)),
+    stat("Paid out", Object.keys(earned).length
+      ? Object.entries(earned).map(([c, v]) => fmt.money(v, c)).join(" · ")
+      : fmt.money(0), "released from escrow"),
+  ].join("");
+
+  const needing = [...toShip, ...inFlight].slice(0, 6);
+  $("#todo").innerHTML = needing.length
+    ? `<div class="card">${needing.map(row).join("")}</div>`
+    : UI.empty({
+        title: "Nothing waiting on you",
+        text: orders.length ? "Every order is either completed or still being paid for."
+                            : "No orders yet. Listings are what bring them in.",
+        action: orders.length ? "" : '<a class="btn" href="/seller-products.html">Add a listing</a>',
+      });
+
+  $$("#todo [data-ship]").forEach(button =>
+    button.addEventListener("click", async (e) => {
+      e.preventDefault();
+      button.disabled = true;
+      button.innerHTML = '<span class="spinner"></span>';
+      try {
+        await api(`/api/orders/${button.dataset.ship}/status?new_status=SHIPPED`, { method: "POST" });
+        toast("Marked as shipped");
+        load();
+      } catch (err) {
+        toast(err.message, "error");
+        button.disabled = false;
+        button.textContent = "Mark shipped";
+      }
+    }));
+
+  loadTrust(seller.id);
+}
+
+function row(o) {
+  return `
+    <div class="spread" style="padding:var(--space-3) 0;border-bottom:1px solid var(--border)">
+      <div class="grow">
+        <div class="small clamp-2" style="font-weight:540">${esc(o.product_name || "Order")}</div>
+        <div class="small muted">#${o.id} · ${esc(o.buyer_name || "")} ·
+          ${fmt.money(o.amount, o.currency)} · ${fmt.relative(o.created_at)}</div>
+      </div>
+      ${o.status === "CONFIRMED"
+        ? `<button class="btn small" data-ship="${o.id}">Mark shipped</button>`
+        : UI.statusBadge(o.status)}
+    </div>`;
+}
+
+async function loadTrust(sellerId) {
+  const host = $("#trust-card");
+  try {
+    const trust = await api(`/api/trust/seller/${sellerId}`, { auth: false });
+    const b = trust.breakdown;
+    host.innerHTML = `
+      <h3>Your record</h3>
+      <div class="trust-dial mt">
+        <div>
+          <div class="score">${trust.score.toFixed(0)}<small> / 100</small></div>
+          <div class="muted small">${esc(UI.trustWord(trust.score))}</div>
+        </div>
+      </div>
+      ${UI.meter(trust.score)}
+      <div class="mt">
+        <div class="breakdown-row"><span>Orders completed</span><strong>${b.transaction_component.toFixed(1)} / 35</strong></div>
+        <div class="breakdown-row"><span>Customer ratings</span><strong>${b.rating_component.toFixed(1)} / 25</strong></div>
+        <div class="breakdown-row"><span>Verification</span><strong>${b.verification_component.toFixed(1)} / 15</strong></div>
+        <div class="breakdown-row"><span>Issues</span><strong>${b.dispute_component.toFixed(1)} / 15</strong></div>
+        <div class="breakdown-row"><span>Risk history</span><strong>${b.fraud_component.toFixed(1)} / 10</strong></div>
+      </div>
+      <div class="spread mt" style="border-top:1px solid var(--border);padding-top:var(--space-3)">
+        <span class="small muted">Published on chain</span>
+        ${trust.onchain_score === null
+          ? `<span class="badge grey">Not yet</span>`
+          : trust.onchain_verified
+            ? `<span class="badge green">Matches</span>`
+            : `<span class="badge amber">Sync pending</span>`}
+      </div>
+      ${b.verification_component === 0 ? `
+        <p class="small muted mt">Getting verified would add up to 15 points. An administrator
+          reviews shop details to grant it.</p>` : ""}`;
+  } catch (err) {
+    host.innerHTML = UI.error(err.message);
+  }
+}
+
+load();
+</script>
+</body>
+</html>

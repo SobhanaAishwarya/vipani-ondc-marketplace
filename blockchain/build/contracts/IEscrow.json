@@ -1,0 +1,987 @@
+{
+  "contractName": "IEscrow",
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "orderId",
+          "type": "uint256"
+        }
+      ],
+      "name": "confirmDelivery",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "withdraw",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "metadata": "{\"compiler\":{\"version\":\"0.8.37+commit.f401782d\"},\"language\":\"Solidity\",\"output\":{\"abi\":[{\"inputs\":[{\"internalType\":\"uint256\",\"name\":\"orderId\",\"type\":\"uint256\"}],\"name\":\"confirmDelivery\",\"outputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"withdraw\",\"outputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"function\"}],\"devdoc\":{\"kind\":\"dev\",\"methods\":{},\"title\":\"ReentrancyAttacker\",\"version\":1},\"userdoc\":{\"kind\":\"user\",\"methods\":{},\"notice\":\"TEST-ONLY contract. It is never deployed by the migrations and is not         part of the marketplace. It exists so the test suite can prove that         MarketplaceEscrow's `nonReentrant` guard and checks-effects-         interactions ordering actually hold.\",\"version\":1}},\"settings\":{\"compilationTarget\":{\"project:/contracts/test/ReentrancyAttacker.sol\":\"IEscrow\"},\"evmVersion\":\"paris\",\"libraries\":{},\"metadata\":{\"bytecodeHash\":\"ipfs\"},\"optimizer\":{\"enabled\":true,\"runs\":200},\"remappings\":[]},\"sources\":{\"project:/contracts/test/ReentrancyAttacker.sol\":{\"keccak256\":\"0x77e6624c49e64f1fa08527b2405fb9ae8b6058a2ee25d2daf6d2e5e6bb82032e\",\"license\":\"MIT\",\"urls\":[\"bzz-raw://ac18e52657fc160b505e6756c3b50ad2e2a26401d8dc24592d9066fe46fc7b88\",\"dweb:/ipfs/QmQsDgmd3CpRwQ4RuPtV5aVmJwFLoNMNLBFwoc7rf38T7v\"]}},\"version\":1}",
+  "bytecode": "0x",
+  "deployedBytecode": "0x",
+  "immutableReferences": {},
+  "generatedSources": [],
+  "deployedGeneratedSources": [],
+  "sourceMap": "",
+  "deployedSourceMap": "",
+  "source": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.19;\n\n/**\n * @title ReentrancyAttacker\n * @notice TEST-ONLY contract. It is never deployed by the migrations and is not\n *         part of the marketplace. It exists so the test suite can prove that\n *         MarketplaceEscrow's `nonReentrant` guard and checks-effects-\n *         interactions ordering actually hold.\n */\ninterface IEscrow {\n    function confirmDelivery(uint256 orderId) external;\n    function withdraw() external;\n}\n\ncontract ReentrancyAttacker {\n    IEscrow public immutable escrow;\n    bool public rejectPayments;\n    bool public reentryAttempted;\n    bool public reentryFailed;\n\n    constructor(address escrowAddress) {\n        escrow = IEscrow(escrowAddress);\n    }\n\n    function setRejectPayments(bool value) external {\n        rejectPayments = value;\n    }\n\n    /// @dev Called when the escrow pays this contract.\n    receive() external payable {\n        if (rejectPayments) {\n            revert(\"attacker: payments rejected\");\n        }\n        if (!reentryAttempted) {\n            reentryAttempted = true;\n            // Attempt to re-enter the escrow while it is mid-payout.\n            try escrow.confirmDelivery(1) {\n                reentryFailed = false; // the guard did NOT hold\n            } catch {\n                reentryFailed = true; // expected: guard held\n            }\n        }\n    }\n}\n",
+  "sourcePath": "C:\\Users\\durga\\OneDrive\\Documents\\Block  chain AI ONDC\\blockchain\\contracts\\test\\ReentrancyAttacker.sol",
+  "ast": {
+    "absolutePath": "project:/contracts/test/ReentrancyAttacker.sol",
+    "exportedSymbols": {
+      "IEscrow": [
+        1997
+      ],
+      "ReentrancyAttacker": [
+        2066
+      ]
+    },
+    "id": 2067,
+    "license": "MIT",
+    "nodeType": "SourceUnit",
+    "nodes": [
+      {
+        "id": 1987,
+        "literals": [
+          "solidity",
+          "^",
+          "0.8",
+          ".19"
+        ],
+        "nodeType": "PragmaDirective",
+        "src": "32:24:3"
+      },
+      {
+        "abstract": false,
+        "baseContracts": [],
+        "canonicalName": "IEscrow",
+        "contractDependencies": [],
+        "contractKind": "interface",
+        "documentation": {
+          "id": 1988,
+          "nodeType": "StructuredDocumentation",
+          "src": "58:316:3",
+          "text": " @title ReentrancyAttacker\n @notice TEST-ONLY contract. It is never deployed by the migrations and is not\n         part of the marketplace. It exists so the test suite can prove that\n         MarketplaceEscrow's `nonReentrant` guard and checks-effects-\n         interactions ordering actually hold."
+        },
+        "fullyImplemented": false,
+        "id": 1997,
+        "linearizedBaseContracts": [
+          1997
+        ],
+        "name": "IEscrow",
+        "nameLocation": "385:7:3",
+        "nodeType": "ContractDefinition",
+        "nodes": [
+          {
+            "functionSelector": "fd84cb97",
+            "id": 1993,
+            "implemented": false,
+            "kind": "function",
+            "modifiers": [],
+            "name": "confirmDelivery",
+            "nameLocation": "408:15:3",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 1991,
+              "nodeType": "ParameterList",
+              "parameters": [
+                {
+                  "constant": false,
+                  "id": 1990,
+                  "mutability": "mutable",
+                  "name": "orderId",
+                  "nameLocation": "432:7:3",
+                  "nodeType": "VariableDeclaration",
+                  "scope": 1993,
+                  "src": "424:15:3",
+                  "stateVariable": false,
+                  "storageLocation": "default",
+                  "typeDescriptions": {
+                    "typeIdentifier": "t_uint256",
+                    "typeString": "uint256"
+                  },
+                  "typeName": {
+                    "id": 1989,
+                    "name": "uint256",
+                    "nodeType": "ElementaryTypeName",
+                    "src": "424:7:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_uint256",
+                      "typeString": "uint256"
+                    }
+                  },
+                  "visibility": "internal"
+                }
+              ],
+              "src": "423:17:3"
+            },
+            "returnParameters": {
+              "id": 1992,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "449:0:3"
+            },
+            "scope": 1997,
+            "src": "399:51:3",
+            "stateMutability": "nonpayable",
+            "virtual": false,
+            "visibility": "external"
+          },
+          {
+            "functionSelector": "3ccfd60b",
+            "id": 1996,
+            "implemented": false,
+            "kind": "function",
+            "modifiers": [],
+            "name": "withdraw",
+            "nameLocation": "464:8:3",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 1994,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "472:2:3"
+            },
+            "returnParameters": {
+              "id": 1995,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "483:0:3"
+            },
+            "scope": 1997,
+            "src": "455:29:3",
+            "stateMutability": "nonpayable",
+            "virtual": false,
+            "visibility": "external"
+          }
+        ],
+        "scope": 2067,
+        "src": "375:111:3",
+        "usedErrors": [],
+        "usedEvents": []
+      },
+      {
+        "abstract": false,
+        "baseContracts": [],
+        "canonicalName": "ReentrancyAttacker",
+        "contractDependencies": [],
+        "contractKind": "contract",
+        "fullyImplemented": true,
+        "id": 2066,
+        "linearizedBaseContracts": [
+          2066
+        ],
+        "name": "ReentrancyAttacker",
+        "nameLocation": "497:18:3",
+        "nodeType": "ContractDefinition",
+        "nodes": [
+          {
+            "constant": false,
+            "functionSelector": "e2fdcc17",
+            "id": 2000,
+            "mutability": "immutable",
+            "name": "escrow",
+            "nameLocation": "547:6:3",
+            "nodeType": "VariableDeclaration",
+            "scope": 2066,
+            "src": "522:31:3",
+            "stateVariable": true,
+            "storageLocation": "default",
+            "typeDescriptions": {
+              "typeIdentifier": "t_contract$_IEscrow_$1997",
+              "typeString": "contract IEscrow"
+            },
+            "typeName": {
+              "id": 1999,
+              "nodeType": "UserDefinedTypeName",
+              "pathNode": {
+                "id": 1998,
+                "name": "IEscrow",
+                "nameLocations": [
+                  "522:7:3"
+                ],
+                "nodeType": "IdentifierPath",
+                "referencedDeclaration": 1997,
+                "src": "522:7:3"
+              },
+              "referencedDeclaration": 1997,
+              "src": "522:7:3",
+              "typeDescriptions": {
+                "typeIdentifier": "t_contract$_IEscrow_$1997",
+                "typeString": "contract IEscrow"
+              }
+            },
+            "visibility": "public"
+          },
+          {
+            "constant": false,
+            "functionSelector": "5a2056ba",
+            "id": 2002,
+            "mutability": "mutable",
+            "name": "rejectPayments",
+            "nameLocation": "571:14:3",
+            "nodeType": "VariableDeclaration",
+            "scope": 2066,
+            "src": "559:26:3",
+            "stateVariable": true,
+            "storageLocation": "default",
+            "typeDescriptions": {
+              "typeIdentifier": "t_bool",
+              "typeString": "bool"
+            },
+            "typeName": {
+              "id": 2001,
+              "name": "bool",
+              "nodeType": "ElementaryTypeName",
+              "src": "559:4:3",
+              "typeDescriptions": {
+                "typeIdentifier": "t_bool",
+                "typeString": "bool"
+              }
+            },
+            "visibility": "public"
+          },
+          {
+            "constant": false,
+            "functionSelector": "50fc86dd",
+            "id": 2004,
+            "mutability": "mutable",
+            "name": "reentryAttempted",
+            "nameLocation": "603:16:3",
+            "nodeType": "VariableDeclaration",
+            "scope": 2066,
+            "src": "591:28:3",
+            "stateVariable": true,
+            "storageLocation": "default",
+            "typeDescriptions": {
+              "typeIdentifier": "t_bool",
+              "typeString": "bool"
+            },
+            "typeName": {
+              "id": 2003,
+              "name": "bool",
+              "nodeType": "ElementaryTypeName",
+              "src": "591:4:3",
+              "typeDescriptions": {
+                "typeIdentifier": "t_bool",
+                "typeString": "bool"
+              }
+            },
+            "visibility": "public"
+          },
+          {
+            "constant": false,
+            "functionSelector": "c7021981",
+            "id": 2006,
+            "mutability": "mutable",
+            "name": "reentryFailed",
+            "nameLocation": "637:13:3",
+            "nodeType": "VariableDeclaration",
+            "scope": 2066,
+            "src": "625:25:3",
+            "stateVariable": true,
+            "storageLocation": "default",
+            "typeDescriptions": {
+              "typeIdentifier": "t_bool",
+              "typeString": "bool"
+            },
+            "typeName": {
+              "id": 2005,
+              "name": "bool",
+              "nodeType": "ElementaryTypeName",
+              "src": "625:4:3",
+              "typeDescriptions": {
+                "typeIdentifier": "t_bool",
+                "typeString": "bool"
+              }
+            },
+            "visibility": "public"
+          },
+          {
+            "body": {
+              "id": 2017,
+              "nodeType": "Block",
+              "src": "692:48:3",
+              "statements": [
+                {
+                  "expression": {
+                    "id": 2015,
+                    "isConstant": false,
+                    "isLValue": false,
+                    "isPure": false,
+                    "lValueRequested": false,
+                    "leftHandSide": {
+                      "id": 2011,
+                      "name": "escrow",
+                      "nodeType": "Identifier",
+                      "overloadedDeclarations": [],
+                      "referencedDeclaration": 2000,
+                      "src": "702:6:3",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_contract$_IEscrow_$1997",
+                        "typeString": "contract IEscrow"
+                      }
+                    },
+                    "nodeType": "Assignment",
+                    "operator": "=",
+                    "rightHandSide": {
+                      "arguments": [
+                        {
+                          "id": 2013,
+                          "name": "escrowAddress",
+                          "nodeType": "Identifier",
+                          "overloadedDeclarations": [],
+                          "referencedDeclaration": 2008,
+                          "src": "719:13:3",
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_address",
+                            "typeString": "address"
+                          }
+                        }
+                      ],
+                      "expression": {
+                        "argumentTypes": [
+                          {
+                            "typeIdentifier": "t_address",
+                            "typeString": "address"
+                          }
+                        ],
+                        "id": 2012,
+                        "name": "IEscrow",
+                        "nodeType": "Identifier",
+                        "overloadedDeclarations": [],
+                        "referencedDeclaration": 1997,
+                        "src": "711:7:3",
+                        "typeDescriptions": {
+                          "typeIdentifier": "t_type$_t_contract$_IEscrow_$1997_$",
+                          "typeString": "type(contract IEscrow)"
+                        }
+                      },
+                      "id": 2014,
+                      "isConstant": false,
+                      "isLValue": false,
+                      "isPure": false,
+                      "kind": "typeConversion",
+                      "lValueRequested": false,
+                      "nameLocations": [],
+                      "names": [],
+                      "nodeType": "FunctionCall",
+                      "src": "711:22:3",
+                      "tryCall": false,
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_contract$_IEscrow_$1997",
+                        "typeString": "contract IEscrow"
+                      }
+                    },
+                    "src": "702:31:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_contract$_IEscrow_$1997",
+                      "typeString": "contract IEscrow"
+                    }
+                  },
+                  "id": 2016,
+                  "nodeType": "ExpressionStatement",
+                  "src": "702:31:3"
+                }
+              ]
+            },
+            "id": 2018,
+            "implemented": true,
+            "kind": "constructor",
+            "modifiers": [],
+            "name": "",
+            "nameLocation": "-1:-1:-1",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 2009,
+              "nodeType": "ParameterList",
+              "parameters": [
+                {
+                  "constant": false,
+                  "id": 2008,
+                  "mutability": "mutable",
+                  "name": "escrowAddress",
+                  "nameLocation": "677:13:3",
+                  "nodeType": "VariableDeclaration",
+                  "scope": 2018,
+                  "src": "669:21:3",
+                  "stateVariable": false,
+                  "storageLocation": "default",
+                  "typeDescriptions": {
+                    "typeIdentifier": "t_address",
+                    "typeString": "address"
+                  },
+                  "typeName": {
+                    "id": 2007,
+                    "name": "address",
+                    "nodeType": "ElementaryTypeName",
+                    "src": "669:7:3",
+                    "stateMutability": "nonpayable",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_address",
+                      "typeString": "address"
+                    }
+                  },
+                  "visibility": "internal"
+                }
+              ],
+              "src": "668:23:3"
+            },
+            "returnParameters": {
+              "id": 2010,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "692:0:3"
+            },
+            "scope": 2066,
+            "src": "657:83:3",
+            "stateMutability": "nonpayable",
+            "virtual": false,
+            "visibility": "public"
+          },
+          {
+            "body": {
+              "id": 2027,
+              "nodeType": "Block",
+              "src": "794:39:3",
+              "statements": [
+                {
+                  "expression": {
+                    "id": 2025,
+                    "isConstant": false,
+                    "isLValue": false,
+                    "isPure": false,
+                    "lValueRequested": false,
+                    "leftHandSide": {
+                      "id": 2023,
+                      "name": "rejectPayments",
+                      "nodeType": "Identifier",
+                      "overloadedDeclarations": [],
+                      "referencedDeclaration": 2002,
+                      "src": "804:14:3",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_bool",
+                        "typeString": "bool"
+                      }
+                    },
+                    "nodeType": "Assignment",
+                    "operator": "=",
+                    "rightHandSide": {
+                      "id": 2024,
+                      "name": "value",
+                      "nodeType": "Identifier",
+                      "overloadedDeclarations": [],
+                      "referencedDeclaration": 2020,
+                      "src": "821:5:3",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_bool",
+                        "typeString": "bool"
+                      }
+                    },
+                    "src": "804:22:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_bool",
+                      "typeString": "bool"
+                    }
+                  },
+                  "id": 2026,
+                  "nodeType": "ExpressionStatement",
+                  "src": "804:22:3"
+                }
+              ]
+            },
+            "functionSelector": "5a59799c",
+            "id": 2028,
+            "implemented": true,
+            "kind": "function",
+            "modifiers": [],
+            "name": "setRejectPayments",
+            "nameLocation": "755:17:3",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 2021,
+              "nodeType": "ParameterList",
+              "parameters": [
+                {
+                  "constant": false,
+                  "id": 2020,
+                  "mutability": "mutable",
+                  "name": "value",
+                  "nameLocation": "778:5:3",
+                  "nodeType": "VariableDeclaration",
+                  "scope": 2028,
+                  "src": "773:10:3",
+                  "stateVariable": false,
+                  "storageLocation": "default",
+                  "typeDescriptions": {
+                    "typeIdentifier": "t_bool",
+                    "typeString": "bool"
+                  },
+                  "typeName": {
+                    "id": 2019,
+                    "name": "bool",
+                    "nodeType": "ElementaryTypeName",
+                    "src": "773:4:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_bool",
+                      "typeString": "bool"
+                    }
+                  },
+                  "visibility": "internal"
+                }
+              ],
+              "src": "772:12:3"
+            },
+            "returnParameters": {
+              "id": 2022,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "794:0:3"
+            },
+            "scope": 2066,
+            "src": "746:87:3",
+            "stateMutability": "nonpayable",
+            "virtual": false,
+            "visibility": "external"
+          },
+          {
+            "body": {
+              "id": 2064,
+              "nodeType": "Block",
+              "src": "922:455:3",
+              "statements": [
+                {
+                  "condition": {
+                    "id": 2032,
+                    "name": "rejectPayments",
+                    "nodeType": "Identifier",
+                    "overloadedDeclarations": [],
+                    "referencedDeclaration": 2002,
+                    "src": "936:14:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_bool",
+                      "typeString": "bool"
+                    }
+                  },
+                  "id": 2038,
+                  "nodeType": "IfStatement",
+                  "src": "932:82:3",
+                  "trueBody": {
+                    "id": 2037,
+                    "nodeType": "Block",
+                    "src": "952:62:3",
+                    "statements": [
+                      {
+                        "expression": {
+                          "arguments": [
+                            {
+                              "hexValue": "61747461636b65723a207061796d656e74732072656a6563746564",
+                              "id": 2034,
+                              "isConstant": false,
+                              "isLValue": false,
+                              "isPure": true,
+                              "kind": "string",
+                              "lValueRequested": false,
+                              "nodeType": "Literal",
+                              "src": "973:29:3",
+                              "typeDescriptions": {
+                                "typeIdentifier": "t_stringliteral_71a7b8eb0c369952168940b19da63c55746262722ec550ba79af664cd59e1663",
+                                "typeString": "literal_string \"attacker: payments rejected\""
+                              },
+                              "value": "attacker: payments rejected"
+                            }
+                          ],
+                          "expression": {
+                            "argumentTypes": [
+                              {
+                                "typeIdentifier": "t_stringliteral_71a7b8eb0c369952168940b19da63c55746262722ec550ba79af664cd59e1663",
+                                "typeString": "literal_string \"attacker: payments rejected\""
+                              }
+                            ],
+                            "id": 2033,
+                            "name": "revert",
+                            "nodeType": "Identifier",
+                            "overloadedDeclarations": [
+                              -19,
+                              -19
+                            ],
+                            "referencedDeclaration": -19,
+                            "src": "966:6:3",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_function_revert_pure$_t_string_memory_ptr_$returns$__$",
+                              "typeString": "function (string memory) pure"
+                            }
+                          },
+                          "id": 2035,
+                          "isConstant": false,
+                          "isLValue": false,
+                          "isPure": false,
+                          "kind": "functionCall",
+                          "lValueRequested": false,
+                          "nameLocations": [],
+                          "names": [],
+                          "nodeType": "FunctionCall",
+                          "src": "966:37:3",
+                          "tryCall": false,
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_tuple$__$",
+                            "typeString": "tuple()"
+                          }
+                        },
+                        "id": 2036,
+                        "nodeType": "ExpressionStatement",
+                        "src": "966:37:3"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "condition": {
+                    "id": 2040,
+                    "isConstant": false,
+                    "isLValue": false,
+                    "isPure": false,
+                    "lValueRequested": false,
+                    "nodeType": "UnaryOperation",
+                    "operator": "!",
+                    "prefix": true,
+                    "src": "1027:17:3",
+                    "subExpression": {
+                      "id": 2039,
+                      "name": "reentryAttempted",
+                      "nodeType": "Identifier",
+                      "overloadedDeclarations": [],
+                      "referencedDeclaration": 2004,
+                      "src": "1028:16:3",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_bool",
+                        "typeString": "bool"
+                      }
+                    },
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_bool",
+                      "typeString": "bool"
+                    }
+                  },
+                  "id": 2063,
+                  "nodeType": "IfStatement",
+                  "src": "1023:348:3",
+                  "trueBody": {
+                    "id": 2062,
+                    "nodeType": "Block",
+                    "src": "1046:325:3",
+                    "statements": [
+                      {
+                        "expression": {
+                          "id": 2043,
+                          "isConstant": false,
+                          "isLValue": false,
+                          "isPure": false,
+                          "lValueRequested": false,
+                          "leftHandSide": {
+                            "id": 2041,
+                            "name": "reentryAttempted",
+                            "nodeType": "Identifier",
+                            "overloadedDeclarations": [],
+                            "referencedDeclaration": 2004,
+                            "src": "1060:16:3",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_bool",
+                              "typeString": "bool"
+                            }
+                          },
+                          "nodeType": "Assignment",
+                          "operator": "=",
+                          "rightHandSide": {
+                            "hexValue": "74727565",
+                            "id": 2042,
+                            "isConstant": false,
+                            "isLValue": false,
+                            "isPure": true,
+                            "kind": "bool",
+                            "lValueRequested": false,
+                            "nodeType": "Literal",
+                            "src": "1079:4:3",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_bool",
+                              "typeString": "bool"
+                            },
+                            "value": "true"
+                          },
+                          "src": "1060:23:3",
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_bool",
+                            "typeString": "bool"
+                          }
+                        },
+                        "id": 2044,
+                        "nodeType": "ExpressionStatement",
+                        "src": "1060:23:3"
+                      },
+                      {
+                        "clauses": [
+                          {
+                            "block": {
+                              "id": 2053,
+                              "nodeType": "Block",
+                              "src": "1197:80:3",
+                              "statements": [
+                                {
+                                  "expression": {
+                                    "id": 2051,
+                                    "isConstant": false,
+                                    "isLValue": false,
+                                    "isPure": false,
+                                    "lValueRequested": false,
+                                    "leftHandSide": {
+                                      "id": 2049,
+                                      "name": "reentryFailed",
+                                      "nodeType": "Identifier",
+                                      "overloadedDeclarations": [],
+                                      "referencedDeclaration": 2006,
+                                      "src": "1215:13:3",
+                                      "typeDescriptions": {
+                                        "typeIdentifier": "t_bool",
+                                        "typeString": "bool"
+                                      }
+                                    },
+                                    "nodeType": "Assignment",
+                                    "operator": "=",
+                                    "rightHandSide": {
+                                      "hexValue": "66616c7365",
+                                      "id": 2050,
+                                      "isConstant": false,
+                                      "isLValue": false,
+                                      "isPure": true,
+                                      "kind": "bool",
+                                      "lValueRequested": false,
+                                      "nodeType": "Literal",
+                                      "src": "1231:5:3",
+                                      "typeDescriptions": {
+                                        "typeIdentifier": "t_bool",
+                                        "typeString": "bool"
+                                      },
+                                      "value": "false"
+                                    },
+                                    "src": "1215:21:3",
+                                    "typeDescriptions": {
+                                      "typeIdentifier": "t_bool",
+                                      "typeString": "bool"
+                                    }
+                                  },
+                                  "id": 2052,
+                                  "nodeType": "ExpressionStatement",
+                                  "src": "1215:21:3"
+                                }
+                              ]
+                            },
+                            "errorName": "",
+                            "id": 2054,
+                            "nodeType": "TryCatchClause",
+                            "src": "1197:80:3"
+                          },
+                          {
+                            "block": {
+                              "id": 2059,
+                              "nodeType": "Block",
+                              "src": "1284:77:3",
+                              "statements": [
+                                {
+                                  "expression": {
+                                    "id": 2057,
+                                    "isConstant": false,
+                                    "isLValue": false,
+                                    "isPure": false,
+                                    "lValueRequested": false,
+                                    "leftHandSide": {
+                                      "id": 2055,
+                                      "name": "reentryFailed",
+                                      "nodeType": "Identifier",
+                                      "overloadedDeclarations": [],
+                                      "referencedDeclaration": 2006,
+                                      "src": "1302:13:3",
+                                      "typeDescriptions": {
+                                        "typeIdentifier": "t_bool",
+                                        "typeString": "bool"
+                                      }
+                                    },
+                                    "nodeType": "Assignment",
+                                    "operator": "=",
+                                    "rightHandSide": {
+                                      "hexValue": "74727565",
+                                      "id": 2056,
+                                      "isConstant": false,
+                                      "isLValue": false,
+                                      "isPure": true,
+                                      "kind": "bool",
+                                      "lValueRequested": false,
+                                      "nodeType": "Literal",
+                                      "src": "1318:4:3",
+                                      "typeDescriptions": {
+                                        "typeIdentifier": "t_bool",
+                                        "typeString": "bool"
+                                      },
+                                      "value": "true"
+                                    },
+                                    "src": "1302:20:3",
+                                    "typeDescriptions": {
+                                      "typeIdentifier": "t_bool",
+                                      "typeString": "bool"
+                                    }
+                                  },
+                                  "id": 2058,
+                                  "nodeType": "ExpressionStatement",
+                                  "src": "1302:20:3"
+                                }
+                              ]
+                            },
+                            "errorName": "",
+                            "id": 2060,
+                            "nodeType": "TryCatchClause",
+                            "src": "1278:83:3"
+                          }
+                        ],
+                        "externalCall": {
+                          "arguments": [
+                            {
+                              "hexValue": "31",
+                              "id": 2047,
+                              "isConstant": false,
+                              "isLValue": false,
+                              "isPure": true,
+                              "kind": "number",
+                              "lValueRequested": false,
+                              "nodeType": "Literal",
+                              "src": "1194:1:3",
+                              "typeDescriptions": {
+                                "typeIdentifier": "t_rational_1_by_1",
+                                "typeString": "int_const 1"
+                              },
+                              "value": "1"
+                            }
+                          ],
+                          "expression": {
+                            "argumentTypes": [
+                              {
+                                "typeIdentifier": "t_rational_1_by_1",
+                                "typeString": "int_const 1"
+                              }
+                            ],
+                            "expression": {
+                              "id": 2045,
+                              "name": "escrow",
+                              "nodeType": "Identifier",
+                              "overloadedDeclarations": [],
+                              "referencedDeclaration": 2000,
+                              "src": "1171:6:3",
+                              "typeDescriptions": {
+                                "typeIdentifier": "t_contract$_IEscrow_$1997",
+                                "typeString": "contract IEscrow"
+                              }
+                            },
+                            "id": 2046,
+                            "isConstant": false,
+                            "isLValue": false,
+                            "isPure": false,
+                            "lValueRequested": false,
+                            "memberLocation": "1178:15:3",
+                            "memberName": "confirmDelivery",
+                            "nodeType": "MemberAccess",
+                            "referencedDeclaration": 1993,
+                            "src": "1171:22:3",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_function_external_nonpayable$_t_uint256_$returns$__$",
+                              "typeString": "function (uint256) external"
+                            }
+                          },
+                          "id": 2048,
+                          "isConstant": false,
+                          "isLValue": false,
+                          "isPure": false,
+                          "kind": "functionCall",
+                          "lValueRequested": false,
+                          "nameLocations": [],
+                          "names": [],
+                          "nodeType": "FunctionCall",
+                          "src": "1171:25:3",
+                          "tryCall": true,
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_tuple$__$",
+                            "typeString": "tuple()"
+                          }
+                        },
+                        "id": 2061,
+                        "nodeType": "TryStatement",
+                        "src": "1167:194:3"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "documentation": {
+              "id": 2029,
+              "nodeType": "StructuredDocumentation",
+              "src": "839:51:3",
+              "text": "@dev Called when the escrow pays this contract."
+            },
+            "id": 2065,
+            "implemented": true,
+            "kind": "receive",
+            "modifiers": [],
+            "name": "",
+            "nameLocation": "-1:-1:-1",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 2030,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "902:2:3"
+            },
+            "returnParameters": {
+              "id": 2031,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "922:0:3"
+            },
+            "scope": 2066,
+            "src": "895:482:3",
+            "stateMutability": "payable",
+            "virtual": false,
+            "visibility": "external"
+          }
+        ],
+        "scope": 2067,
+        "src": "488:891:3",
+        "usedErrors": [],
+        "usedEvents": []
+      }
+    ],
+    "src": "32:1348:3"
+  },
+  "compiler": {
+    "name": "solc",
+    "version": "0.8.37+commit.f401782d.Emscripten.clang"
+  },
+  "networks": {},
+  "schemaVersion": "3.4.16",
+  "updatedAt": "2026-11-05T13:53:02.705Z",
+  "devdoc": {
+    "kind": "dev",
+    "methods": {},
+    "title": "ReentrancyAttacker",
+    "version": 1
+  },
+  "userdoc": {
+    "kind": "user",
+    "methods": {},
+    "notice": "TEST-ONLY contract. It is never deployed by the migrations and is not         part of the marketplace. It exists so the test suite can prove that         MarketplaceEscrow's `nonReentrant` guard and checks-effects-         interactions ordering actually hold.",
+    "version": 1
+  }
+}

@@ -1,0 +1,2340 @@
+{
+  "contractName": "ReentrancyAttacker",
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "escrowAddress",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [],
+      "name": "escrow",
+      "outputs": [
+        {
+          "internalType": "contract IEscrow",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "reentryAttempted",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "reentryFailed",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "rejectPayments",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "stateMutability": "payable",
+      "type": "receive"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bool",
+          "name": "value",
+          "type": "bool"
+        }
+      ],
+      "name": "setRejectPayments",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "metadata": "{\"compiler\":{\"version\":\"0.8.37+commit.f401782d\"},\"language\":\"Solidity\",\"output\":{\"abi\":[{\"inputs\":[{\"internalType\":\"address\",\"name\":\"escrowAddress\",\"type\":\"address\"}],\"stateMutability\":\"nonpayable\",\"type\":\"constructor\"},{\"inputs\":[],\"name\":\"escrow\",\"outputs\":[{\"internalType\":\"contract IEscrow\",\"name\":\"\",\"type\":\"address\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"reentryAttempted\",\"outputs\":[{\"internalType\":\"bool\",\"name\":\"\",\"type\":\"bool\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"reentryFailed\",\"outputs\":[{\"internalType\":\"bool\",\"name\":\"\",\"type\":\"bool\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[],\"name\":\"rejectPayments\",\"outputs\":[{\"internalType\":\"bool\",\"name\":\"\",\"type\":\"bool\"}],\"stateMutability\":\"view\",\"type\":\"function\"},{\"inputs\":[{\"internalType\":\"bool\",\"name\":\"value\",\"type\":\"bool\"}],\"name\":\"setRejectPayments\",\"outputs\":[],\"stateMutability\":\"nonpayable\",\"type\":\"function\"},{\"stateMutability\":\"payable\",\"type\":\"receive\"}],\"devdoc\":{\"kind\":\"dev\",\"methods\":{},\"version\":1},\"userdoc\":{\"kind\":\"user\",\"methods\":{},\"version\":1}},\"settings\":{\"compilationTarget\":{\"project:/contracts/test/ReentrancyAttacker.sol\":\"ReentrancyAttacker\"},\"evmVersion\":\"paris\",\"libraries\":{},\"metadata\":{\"bytecodeHash\":\"ipfs\"},\"optimizer\":{\"enabled\":true,\"runs\":200},\"remappings\":[]},\"sources\":{\"project:/contracts/test/ReentrancyAttacker.sol\":{\"keccak256\":\"0x77e6624c49e64f1fa08527b2405fb9ae8b6058a2ee25d2daf6d2e5e6bb82032e\",\"license\":\"MIT\",\"urls\":[\"bzz-raw://ac18e52657fc160b505e6756c3b50ad2e2a26401d8dc24592d9066fe46fc7b88\",\"dweb:/ipfs/QmQsDgmd3CpRwQ4RuPtV5aVmJwFLoNMNLBFwoc7rf38T7v\"]}},\"version\":1}",
+  "bytecode": "0x60a0604052348015600f57600080fd5b50604051610338380380610338833981016040819052602c91603c565b6001600160a01b0316608052606a565b600060208284031215604d57600080fd5b81516001600160a01b0381168114606357600080fd5b9392505050565b6080516102ad61008b6000396000818160e6015261021401526102ad6000f3fe60806040526004361061004e5760003560e01c806350fc86dd146101665780635a2056ba1461019a5780635a59799c146101b4578063c7021981146101e2578063e2fdcc171461020257600080fd5b366101615760005460ff16156100aa5760405162461bcd60e51b815260206004820152601b60248201527f61747461636b65723a207061796d656e74732072656a65637465640000000000604482015260640160405180910390fd5b600054610100900460ff1661015f576000805461ff00191661010017905560405163fd84cb9760e01b8152600160048201526001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000169063fd84cb9790602401600060405180830381600087803b15801561012a57600080fd5b505af192505050801561013b575060015b610152576000805462ff0000191662010000179055005b6000805462ff0000191690555b005b600080fd5b34801561017257600080fd5b5060005461018590610100900460ff1681565b60405190151581526020015b60405180910390f35b3480156101a657600080fd5b506000546101859060ff1681565b3480156101c057600080fd5b5061015f6101cf36600461024e565b6000805460ff1916911515919091179055565b3480156101ee57600080fd5b506000546101859062010000900460ff1681565b34801561020e57600080fd5b506102367f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b039091168152602001610191565b60006020828403121561026057600080fd5b8135801515811461027057600080fd5b939250505056fea2646970667358221220710470cc219b7c363260e26b26140b2597f3c04c5b14f5221f57a123b191438264736f6c63430008250033",
+  "deployedBytecode": "0x60806040526004361061004e5760003560e01c806350fc86dd146101665780635a2056ba1461019a5780635a59799c146101b4578063c7021981146101e2578063e2fdcc171461020257600080fd5b366101615760005460ff16156100aa5760405162461bcd60e51b815260206004820152601b60248201527f61747461636b65723a207061796d656e74732072656a65637465640000000000604482015260640160405180910390fd5b600054610100900460ff1661015f576000805461ff00191661010017905560405163fd84cb9760e01b8152600160048201526001600160a01b037f0000000000000000000000000000000000000000000000000000000000000000169063fd84cb9790602401600060405180830381600087803b15801561012a57600080fd5b505af192505050801561013b575060015b610152576000805462ff0000191662010000179055005b6000805462ff0000191690555b005b600080fd5b34801561017257600080fd5b5060005461018590610100900460ff1681565b60405190151581526020015b60405180910390f35b3480156101a657600080fd5b506000546101859060ff1681565b3480156101c057600080fd5b5061015f6101cf36600461024e565b6000805460ff1916911515919091179055565b3480156101ee57600080fd5b506000546101859062010000900460ff1681565b34801561020e57600080fd5b506102367f000000000000000000000000000000000000000000000000000000000000000081565b6040516001600160a01b039091168152602001610191565b60006020828403121561026057600080fd5b8135801515811461027057600080fd5b939250505056fea2646970667358221220710470cc219b7c363260e26b26140b2597f3c04c5b14f5221f57a123b191438264736f6c63430008250033",
+  "immutableReferences": {
+    "2000": [
+      {
+        "length": 32,
+        "start": 230
+      },
+      {
+        "length": 32,
+        "start": 532
+      }
+    ]
+  },
+  "generatedSources": [
+    {
+      "ast": {
+        "nativeSrc": "0:306:4",
+        "nodeType": "YulBlock",
+        "src": "0:306:4",
+        "statements": [
+          {
+            "nativeSrc": "6:3:4",
+            "nodeType": "YulBlock",
+            "src": "6:3:4",
+            "statements": []
+          },
+          {
+            "body": {
+              "nativeSrc": "95:209:4",
+              "nodeType": "YulBlock",
+              "src": "95:209:4",
+              "statements": [
+                {
+                  "body": {
+                    "nativeSrc": "141:16:4",
+                    "nodeType": "YulBlock",
+                    "src": "141:16:4",
+                    "statements": [
+                      {
+                        "expression": {
+                          "arguments": [
+                            {
+                              "kind": "number",
+                              "nativeSrc": "150:1:4",
+                              "nodeType": "YulLiteral",
+                              "src": "150:1:4",
+                              "type": "",
+                              "value": "0"
+                            },
+                            {
+                              "kind": "number",
+                              "nativeSrc": "153:1:4",
+                              "nodeType": "YulLiteral",
+                              "src": "153:1:4",
+                              "type": "",
+                              "value": "0"
+                            }
+                          ],
+                          "functionName": {
+                            "name": "revert",
+                            "nativeSrc": "143:6:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "143:6:4"
+                          },
+                          "nativeSrc": "143:12:4",
+                          "nodeType": "YulFunctionCall",
+                          "src": "143:12:4"
+                        },
+                        "nativeSrc": "143:12:4",
+                        "nodeType": "YulExpressionStatement",
+                        "src": "143:12:4"
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "arguments": [
+                      {
+                        "arguments": [
+                          {
+                            "name": "dataEnd",
+                            "nativeSrc": "116:7:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "116:7:4"
+                          },
+                          {
+                            "name": "headStart",
+                            "nativeSrc": "125:9:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "125:9:4"
+                          }
+                        ],
+                        "functionName": {
+                          "name": "sub",
+                          "nativeSrc": "112:3:4",
+                          "nodeType": "YulIdentifier",
+                          "src": "112:3:4"
+                        },
+                        "nativeSrc": "112:23:4",
+                        "nodeType": "YulFunctionCall",
+                        "src": "112:23:4"
+                      },
+                      {
+                        "kind": "number",
+                        "nativeSrc": "137:2:4",
+                        "nodeType": "YulLiteral",
+                        "src": "137:2:4",
+                        "type": "",
+                        "value": "32"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "slt",
+                      "nativeSrc": "108:3:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "108:3:4"
+                    },
+                    "nativeSrc": "108:32:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "108:32:4"
+                  },
+                  "nativeSrc": "105:52:4",
+                  "nodeType": "YulIf",
+                  "src": "105:52:4"
+                },
+                {
+                  "nativeSrc": "166:29:4",
+                  "nodeType": "YulVariableDeclaration",
+                  "src": "166:29:4",
+                  "value": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "185:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "185:9:4"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "mload",
+                      "nativeSrc": "179:5:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "179:5:4"
+                    },
+                    "nativeSrc": "179:16:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "179:16:4"
+                  },
+                  "variables": [
+                    {
+                      "name": "value",
+                      "nativeSrc": "170:5:4",
+                      "nodeType": "YulTypedName",
+                      "src": "170:5:4",
+                      "type": ""
+                    }
+                  ]
+                },
+                {
+                  "body": {
+                    "nativeSrc": "258:16:4",
+                    "nodeType": "YulBlock",
+                    "src": "258:16:4",
+                    "statements": [
+                      {
+                        "expression": {
+                          "arguments": [
+                            {
+                              "kind": "number",
+                              "nativeSrc": "267:1:4",
+                              "nodeType": "YulLiteral",
+                              "src": "267:1:4",
+                              "type": "",
+                              "value": "0"
+                            },
+                            {
+                              "kind": "number",
+                              "nativeSrc": "270:1:4",
+                              "nodeType": "YulLiteral",
+                              "src": "270:1:4",
+                              "type": "",
+                              "value": "0"
+                            }
+                          ],
+                          "functionName": {
+                            "name": "revert",
+                            "nativeSrc": "260:6:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "260:6:4"
+                          },
+                          "nativeSrc": "260:12:4",
+                          "nodeType": "YulFunctionCall",
+                          "src": "260:12:4"
+                        },
+                        "nativeSrc": "260:12:4",
+                        "nodeType": "YulExpressionStatement",
+                        "src": "260:12:4"
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "arguments": [
+                      {
+                        "arguments": [
+                          {
+                            "name": "value",
+                            "nativeSrc": "217:5:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "217:5:4"
+                          },
+                          {
+                            "arguments": [
+                              {
+                                "name": "value",
+                                "nativeSrc": "228:5:4",
+                                "nodeType": "YulIdentifier",
+                                "src": "228:5:4"
+                              },
+                              {
+                                "arguments": [
+                                  {
+                                    "arguments": [
+                                      {
+                                        "kind": "number",
+                                        "nativeSrc": "243:3:4",
+                                        "nodeType": "YulLiteral",
+                                        "src": "243:3:4",
+                                        "type": "",
+                                        "value": "160"
+                                      },
+                                      {
+                                        "kind": "number",
+                                        "nativeSrc": "248:1:4",
+                                        "nodeType": "YulLiteral",
+                                        "src": "248:1:4",
+                                        "type": "",
+                                        "value": "1"
+                                      }
+                                    ],
+                                    "functionName": {
+                                      "name": "shl",
+                                      "nativeSrc": "239:3:4",
+                                      "nodeType": "YulIdentifier",
+                                      "src": "239:3:4"
+                                    },
+                                    "nativeSrc": "239:11:4",
+                                    "nodeType": "YulFunctionCall",
+                                    "src": "239:11:4"
+                                  },
+                                  {
+                                    "kind": "number",
+                                    "nativeSrc": "252:1:4",
+                                    "nodeType": "YulLiteral",
+                                    "src": "252:1:4",
+                                    "type": "",
+                                    "value": "1"
+                                  }
+                                ],
+                                "functionName": {
+                                  "name": "sub",
+                                  "nativeSrc": "235:3:4",
+                                  "nodeType": "YulIdentifier",
+                                  "src": "235:3:4"
+                                },
+                                "nativeSrc": "235:19:4",
+                                "nodeType": "YulFunctionCall",
+                                "src": "235:19:4"
+                              }
+                            ],
+                            "functionName": {
+                              "name": "and",
+                              "nativeSrc": "224:3:4",
+                              "nodeType": "YulIdentifier",
+                              "src": "224:3:4"
+                            },
+                            "nativeSrc": "224:31:4",
+                            "nodeType": "YulFunctionCall",
+                            "src": "224:31:4"
+                          }
+                        ],
+                        "functionName": {
+                          "name": "eq",
+                          "nativeSrc": "214:2:4",
+                          "nodeType": "YulIdentifier",
+                          "src": "214:2:4"
+                        },
+                        "nativeSrc": "214:42:4",
+                        "nodeType": "YulFunctionCall",
+                        "src": "214:42:4"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "iszero",
+                      "nativeSrc": "207:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "207:6:4"
+                    },
+                    "nativeSrc": "207:50:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "207:50:4"
+                  },
+                  "nativeSrc": "204:70:4",
+                  "nodeType": "YulIf",
+                  "src": "204:70:4"
+                },
+                {
+                  "nativeSrc": "283:15:4",
+                  "nodeType": "YulAssignment",
+                  "src": "283:15:4",
+                  "value": {
+                    "name": "value",
+                    "nativeSrc": "293:5:4",
+                    "nodeType": "YulIdentifier",
+                    "src": "293:5:4"
+                  },
+                  "variableNames": [
+                    {
+                      "name": "value0",
+                      "nativeSrc": "283:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "283:6:4"
+                    }
+                  ]
+                }
+              ]
+            },
+            "name": "abi_decode_tuple_t_address_fromMemory",
+            "nativeSrc": "14:290:4",
+            "nodeType": "YulFunctionDefinition",
+            "parameters": [
+              {
+                "name": "headStart",
+                "nativeSrc": "61:9:4",
+                "nodeType": "YulTypedName",
+                "src": "61:9:4",
+                "type": ""
+              },
+              {
+                "name": "dataEnd",
+                "nativeSrc": "72:7:4",
+                "nodeType": "YulTypedName",
+                "src": "72:7:4",
+                "type": ""
+              }
+            ],
+            "returnVariables": [
+              {
+                "name": "value0",
+                "nativeSrc": "84:6:4",
+                "nodeType": "YulTypedName",
+                "src": "84:6:4",
+                "type": ""
+              }
+            ],
+            "src": "14:290:4"
+          }
+        ]
+      },
+      "contents": "{\n    { }\n    function abi_decode_tuple_t_address_fromMemory(headStart, dataEnd) -> value0\n    {\n        if slt(sub(dataEnd, headStart), 32) { revert(0, 0) }\n        let value := mload(headStart)\n        if iszero(eq(value, and(value, sub(shl(160, 1), 1)))) { revert(0, 0) }\n        value0 := value\n    }\n}",
+      "id": 4,
+      "language": "Yul",
+      "name": "#utility.yul"
+    }
+  ],
+  "deployedGeneratedSources": [
+    {
+      "ast": {
+        "nativeSrc": "0:1251:4",
+        "nodeType": "YulBlock",
+        "src": "0:1251:4",
+        "statements": [
+          {
+            "nativeSrc": "6:3:4",
+            "nodeType": "YulBlock",
+            "src": "6:3:4",
+            "statements": []
+          },
+          {
+            "body": {
+              "nativeSrc": "188:177:4",
+              "nodeType": "YulBlock",
+              "src": "188:177:4",
+              "statements": [
+                {
+                  "expression": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "205:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "205:9:4"
+                      },
+                      {
+                        "kind": "number",
+                        "nativeSrc": "216:2:4",
+                        "nodeType": "YulLiteral",
+                        "src": "216:2:4",
+                        "type": "",
+                        "value": "32"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "mstore",
+                      "nativeSrc": "198:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "198:6:4"
+                    },
+                    "nativeSrc": "198:21:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "198:21:4"
+                  },
+                  "nativeSrc": "198:21:4",
+                  "nodeType": "YulExpressionStatement",
+                  "src": "198:21:4"
+                },
+                {
+                  "expression": {
+                    "arguments": [
+                      {
+                        "arguments": [
+                          {
+                            "name": "headStart",
+                            "nativeSrc": "239:9:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "239:9:4"
+                          },
+                          {
+                            "kind": "number",
+                            "nativeSrc": "250:2:4",
+                            "nodeType": "YulLiteral",
+                            "src": "250:2:4",
+                            "type": "",
+                            "value": "32"
+                          }
+                        ],
+                        "functionName": {
+                          "name": "add",
+                          "nativeSrc": "235:3:4",
+                          "nodeType": "YulIdentifier",
+                          "src": "235:3:4"
+                        },
+                        "nativeSrc": "235:18:4",
+                        "nodeType": "YulFunctionCall",
+                        "src": "235:18:4"
+                      },
+                      {
+                        "kind": "number",
+                        "nativeSrc": "255:2:4",
+                        "nodeType": "YulLiteral",
+                        "src": "255:2:4",
+                        "type": "",
+                        "value": "27"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "mstore",
+                      "nativeSrc": "228:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "228:6:4"
+                    },
+                    "nativeSrc": "228:30:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "228:30:4"
+                  },
+                  "nativeSrc": "228:30:4",
+                  "nodeType": "YulExpressionStatement",
+                  "src": "228:30:4"
+                },
+                {
+                  "expression": {
+                    "arguments": [
+                      {
+                        "arguments": [
+                          {
+                            "name": "headStart",
+                            "nativeSrc": "278:9:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "278:9:4"
+                          },
+                          {
+                            "kind": "number",
+                            "nativeSrc": "289:2:4",
+                            "nodeType": "YulLiteral",
+                            "src": "289:2:4",
+                            "type": "",
+                            "value": "64"
+                          }
+                        ],
+                        "functionName": {
+                          "name": "add",
+                          "nativeSrc": "274:3:4",
+                          "nodeType": "YulIdentifier",
+                          "src": "274:3:4"
+                        },
+                        "nativeSrc": "274:18:4",
+                        "nodeType": "YulFunctionCall",
+                        "src": "274:18:4"
+                      },
+                      {
+                        "hexValue": "61747461636b65723a207061796d656e74732072656a6563746564",
+                        "kind": "string",
+                        "nativeSrc": "294:29:4",
+                        "nodeType": "YulLiteral",
+                        "src": "294:29:4",
+                        "type": "",
+                        "value": "attacker: payments rejected"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "mstore",
+                      "nativeSrc": "267:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "267:6:4"
+                    },
+                    "nativeSrc": "267:57:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "267:57:4"
+                  },
+                  "nativeSrc": "267:57:4",
+                  "nodeType": "YulExpressionStatement",
+                  "src": "267:57:4"
+                },
+                {
+                  "nativeSrc": "333:26:4",
+                  "nodeType": "YulAssignment",
+                  "src": "333:26:4",
+                  "value": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "345:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "345:9:4"
+                      },
+                      {
+                        "kind": "number",
+                        "nativeSrc": "356:2:4",
+                        "nodeType": "YulLiteral",
+                        "src": "356:2:4",
+                        "type": "",
+                        "value": "96"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "add",
+                      "nativeSrc": "341:3:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "341:3:4"
+                    },
+                    "nativeSrc": "341:18:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "341:18:4"
+                  },
+                  "variableNames": [
+                    {
+                      "name": "tail",
+                      "nativeSrc": "333:4:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "333:4:4"
+                    }
+                  ]
+                }
+              ]
+            },
+            "name": "abi_encode_tuple_t_stringliteral_71a7b8eb0c369952168940b19da63c55746262722ec550ba79af664cd59e1663__to_t_string_memory_ptr__fromStack_reversed",
+            "nativeSrc": "14:351:4",
+            "nodeType": "YulFunctionDefinition",
+            "parameters": [
+              {
+                "name": "headStart",
+                "nativeSrc": "165:9:4",
+                "nodeType": "YulTypedName",
+                "src": "165:9:4",
+                "type": ""
+              }
+            ],
+            "returnVariables": [
+              {
+                "name": "tail",
+                "nativeSrc": "179:4:4",
+                "nodeType": "YulTypedName",
+                "src": "179:4:4",
+                "type": ""
+              }
+            ],
+            "src": "14:351:4"
+          },
+          {
+            "body": {
+              "nativeSrc": "479:76:4",
+              "nodeType": "YulBlock",
+              "src": "479:76:4",
+              "statements": [
+                {
+                  "nativeSrc": "489:26:4",
+                  "nodeType": "YulAssignment",
+                  "src": "489:26:4",
+                  "value": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "501:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "501:9:4"
+                      },
+                      {
+                        "kind": "number",
+                        "nativeSrc": "512:2:4",
+                        "nodeType": "YulLiteral",
+                        "src": "512:2:4",
+                        "type": "",
+                        "value": "32"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "add",
+                      "nativeSrc": "497:3:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "497:3:4"
+                    },
+                    "nativeSrc": "497:18:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "497:18:4"
+                  },
+                  "variableNames": [
+                    {
+                      "name": "tail",
+                      "nativeSrc": "489:4:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "489:4:4"
+                    }
+                  ]
+                },
+                {
+                  "expression": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "531:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "531:9:4"
+                      },
+                      {
+                        "name": "value0",
+                        "nativeSrc": "542:6:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "542:6:4"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "mstore",
+                      "nativeSrc": "524:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "524:6:4"
+                    },
+                    "nativeSrc": "524:25:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "524:25:4"
+                  },
+                  "nativeSrc": "524:25:4",
+                  "nodeType": "YulExpressionStatement",
+                  "src": "524:25:4"
+                }
+              ]
+            },
+            "name": "abi_encode_tuple_t_rational_1_by_1__to_t_uint256__fromStack_reversed",
+            "nativeSrc": "370:185:4",
+            "nodeType": "YulFunctionDefinition",
+            "parameters": [
+              {
+                "name": "headStart",
+                "nativeSrc": "448:9:4",
+                "nodeType": "YulTypedName",
+                "src": "448:9:4",
+                "type": ""
+              },
+              {
+                "name": "value0",
+                "nativeSrc": "459:6:4",
+                "nodeType": "YulTypedName",
+                "src": "459:6:4",
+                "type": ""
+              }
+            ],
+            "returnVariables": [
+              {
+                "name": "tail",
+                "nativeSrc": "470:4:4",
+                "nodeType": "YulTypedName",
+                "src": "470:4:4",
+                "type": ""
+              }
+            ],
+            "src": "370:185:4"
+          },
+          {
+            "body": {
+              "nativeSrc": "655:92:4",
+              "nodeType": "YulBlock",
+              "src": "655:92:4",
+              "statements": [
+                {
+                  "nativeSrc": "665:26:4",
+                  "nodeType": "YulAssignment",
+                  "src": "665:26:4",
+                  "value": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "677:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "677:9:4"
+                      },
+                      {
+                        "kind": "number",
+                        "nativeSrc": "688:2:4",
+                        "nodeType": "YulLiteral",
+                        "src": "688:2:4",
+                        "type": "",
+                        "value": "32"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "add",
+                      "nativeSrc": "673:3:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "673:3:4"
+                    },
+                    "nativeSrc": "673:18:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "673:18:4"
+                  },
+                  "variableNames": [
+                    {
+                      "name": "tail",
+                      "nativeSrc": "665:4:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "665:4:4"
+                    }
+                  ]
+                },
+                {
+                  "expression": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "707:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "707:9:4"
+                      },
+                      {
+                        "arguments": [
+                          {
+                            "arguments": [
+                              {
+                                "name": "value0",
+                                "nativeSrc": "732:6:4",
+                                "nodeType": "YulIdentifier",
+                                "src": "732:6:4"
+                              }
+                            ],
+                            "functionName": {
+                              "name": "iszero",
+                              "nativeSrc": "725:6:4",
+                              "nodeType": "YulIdentifier",
+                              "src": "725:6:4"
+                            },
+                            "nativeSrc": "725:14:4",
+                            "nodeType": "YulFunctionCall",
+                            "src": "725:14:4"
+                          }
+                        ],
+                        "functionName": {
+                          "name": "iszero",
+                          "nativeSrc": "718:6:4",
+                          "nodeType": "YulIdentifier",
+                          "src": "718:6:4"
+                        },
+                        "nativeSrc": "718:22:4",
+                        "nodeType": "YulFunctionCall",
+                        "src": "718:22:4"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "mstore",
+                      "nativeSrc": "700:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "700:6:4"
+                    },
+                    "nativeSrc": "700:41:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "700:41:4"
+                  },
+                  "nativeSrc": "700:41:4",
+                  "nodeType": "YulExpressionStatement",
+                  "src": "700:41:4"
+                }
+              ]
+            },
+            "name": "abi_encode_tuple_t_bool__to_t_bool__fromStack_reversed",
+            "nativeSrc": "560:187:4",
+            "nodeType": "YulFunctionDefinition",
+            "parameters": [
+              {
+                "name": "headStart",
+                "nativeSrc": "624:9:4",
+                "nodeType": "YulTypedName",
+                "src": "624:9:4",
+                "type": ""
+              },
+              {
+                "name": "value0",
+                "nativeSrc": "635:6:4",
+                "nodeType": "YulTypedName",
+                "src": "635:6:4",
+                "type": ""
+              }
+            ],
+            "returnVariables": [
+              {
+                "name": "tail",
+                "nativeSrc": "646:4:4",
+                "nodeType": "YulTypedName",
+                "src": "646:4:4",
+                "type": ""
+              }
+            ],
+            "src": "560:187:4"
+          },
+          {
+            "body": {
+              "nativeSrc": "819:206:4",
+              "nodeType": "YulBlock",
+              "src": "819:206:4",
+              "statements": [
+                {
+                  "body": {
+                    "nativeSrc": "865:16:4",
+                    "nodeType": "YulBlock",
+                    "src": "865:16:4",
+                    "statements": [
+                      {
+                        "expression": {
+                          "arguments": [
+                            {
+                              "kind": "number",
+                              "nativeSrc": "874:1:4",
+                              "nodeType": "YulLiteral",
+                              "src": "874:1:4",
+                              "type": "",
+                              "value": "0"
+                            },
+                            {
+                              "kind": "number",
+                              "nativeSrc": "877:1:4",
+                              "nodeType": "YulLiteral",
+                              "src": "877:1:4",
+                              "type": "",
+                              "value": "0"
+                            }
+                          ],
+                          "functionName": {
+                            "name": "revert",
+                            "nativeSrc": "867:6:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "867:6:4"
+                          },
+                          "nativeSrc": "867:12:4",
+                          "nodeType": "YulFunctionCall",
+                          "src": "867:12:4"
+                        },
+                        "nativeSrc": "867:12:4",
+                        "nodeType": "YulExpressionStatement",
+                        "src": "867:12:4"
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "arguments": [
+                      {
+                        "arguments": [
+                          {
+                            "name": "dataEnd",
+                            "nativeSrc": "840:7:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "840:7:4"
+                          },
+                          {
+                            "name": "headStart",
+                            "nativeSrc": "849:9:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "849:9:4"
+                          }
+                        ],
+                        "functionName": {
+                          "name": "sub",
+                          "nativeSrc": "836:3:4",
+                          "nodeType": "YulIdentifier",
+                          "src": "836:3:4"
+                        },
+                        "nativeSrc": "836:23:4",
+                        "nodeType": "YulFunctionCall",
+                        "src": "836:23:4"
+                      },
+                      {
+                        "kind": "number",
+                        "nativeSrc": "861:2:4",
+                        "nodeType": "YulLiteral",
+                        "src": "861:2:4",
+                        "type": "",
+                        "value": "32"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "slt",
+                      "nativeSrc": "832:3:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "832:3:4"
+                    },
+                    "nativeSrc": "832:32:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "832:32:4"
+                  },
+                  "nativeSrc": "829:52:4",
+                  "nodeType": "YulIf",
+                  "src": "829:52:4"
+                },
+                {
+                  "nativeSrc": "890:36:4",
+                  "nodeType": "YulVariableDeclaration",
+                  "src": "890:36:4",
+                  "value": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "916:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "916:9:4"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "calldataload",
+                      "nativeSrc": "903:12:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "903:12:4"
+                    },
+                    "nativeSrc": "903:23:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "903:23:4"
+                  },
+                  "variables": [
+                    {
+                      "name": "value",
+                      "nativeSrc": "894:5:4",
+                      "nodeType": "YulTypedName",
+                      "src": "894:5:4",
+                      "type": ""
+                    }
+                  ]
+                },
+                {
+                  "body": {
+                    "nativeSrc": "979:16:4",
+                    "nodeType": "YulBlock",
+                    "src": "979:16:4",
+                    "statements": [
+                      {
+                        "expression": {
+                          "arguments": [
+                            {
+                              "kind": "number",
+                              "nativeSrc": "988:1:4",
+                              "nodeType": "YulLiteral",
+                              "src": "988:1:4",
+                              "type": "",
+                              "value": "0"
+                            },
+                            {
+                              "kind": "number",
+                              "nativeSrc": "991:1:4",
+                              "nodeType": "YulLiteral",
+                              "src": "991:1:4",
+                              "type": "",
+                              "value": "0"
+                            }
+                          ],
+                          "functionName": {
+                            "name": "revert",
+                            "nativeSrc": "981:6:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "981:6:4"
+                          },
+                          "nativeSrc": "981:12:4",
+                          "nodeType": "YulFunctionCall",
+                          "src": "981:12:4"
+                        },
+                        "nativeSrc": "981:12:4",
+                        "nodeType": "YulExpressionStatement",
+                        "src": "981:12:4"
+                      }
+                    ]
+                  },
+                  "condition": {
+                    "arguments": [
+                      {
+                        "arguments": [
+                          {
+                            "name": "value",
+                            "nativeSrc": "948:5:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "948:5:4"
+                          },
+                          {
+                            "arguments": [
+                              {
+                                "arguments": [
+                                  {
+                                    "name": "value",
+                                    "nativeSrc": "969:5:4",
+                                    "nodeType": "YulIdentifier",
+                                    "src": "969:5:4"
+                                  }
+                                ],
+                                "functionName": {
+                                  "name": "iszero",
+                                  "nativeSrc": "962:6:4",
+                                  "nodeType": "YulIdentifier",
+                                  "src": "962:6:4"
+                                },
+                                "nativeSrc": "962:13:4",
+                                "nodeType": "YulFunctionCall",
+                                "src": "962:13:4"
+                              }
+                            ],
+                            "functionName": {
+                              "name": "iszero",
+                              "nativeSrc": "955:6:4",
+                              "nodeType": "YulIdentifier",
+                              "src": "955:6:4"
+                            },
+                            "nativeSrc": "955:21:4",
+                            "nodeType": "YulFunctionCall",
+                            "src": "955:21:4"
+                          }
+                        ],
+                        "functionName": {
+                          "name": "eq",
+                          "nativeSrc": "945:2:4",
+                          "nodeType": "YulIdentifier",
+                          "src": "945:2:4"
+                        },
+                        "nativeSrc": "945:32:4",
+                        "nodeType": "YulFunctionCall",
+                        "src": "945:32:4"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "iszero",
+                      "nativeSrc": "938:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "938:6:4"
+                    },
+                    "nativeSrc": "938:40:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "938:40:4"
+                  },
+                  "nativeSrc": "935:60:4",
+                  "nodeType": "YulIf",
+                  "src": "935:60:4"
+                },
+                {
+                  "nativeSrc": "1004:15:4",
+                  "nodeType": "YulAssignment",
+                  "src": "1004:15:4",
+                  "value": {
+                    "name": "value",
+                    "nativeSrc": "1014:5:4",
+                    "nodeType": "YulIdentifier",
+                    "src": "1014:5:4"
+                  },
+                  "variableNames": [
+                    {
+                      "name": "value0",
+                      "nativeSrc": "1004:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "1004:6:4"
+                    }
+                  ]
+                }
+              ]
+            },
+            "name": "abi_decode_tuple_t_bool",
+            "nativeSrc": "752:273:4",
+            "nodeType": "YulFunctionDefinition",
+            "parameters": [
+              {
+                "name": "headStart",
+                "nativeSrc": "785:9:4",
+                "nodeType": "YulTypedName",
+                "src": "785:9:4",
+                "type": ""
+              },
+              {
+                "name": "dataEnd",
+                "nativeSrc": "796:7:4",
+                "nodeType": "YulTypedName",
+                "src": "796:7:4",
+                "type": ""
+              }
+            ],
+            "returnVariables": [
+              {
+                "name": "value0",
+                "nativeSrc": "808:6:4",
+                "nodeType": "YulTypedName",
+                "src": "808:6:4",
+                "type": ""
+              }
+            ],
+            "src": "752:273:4"
+          },
+          {
+            "body": {
+              "nativeSrc": "1147:102:4",
+              "nodeType": "YulBlock",
+              "src": "1147:102:4",
+              "statements": [
+                {
+                  "nativeSrc": "1157:26:4",
+                  "nodeType": "YulAssignment",
+                  "src": "1157:26:4",
+                  "value": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "1169:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "1169:9:4"
+                      },
+                      {
+                        "kind": "number",
+                        "nativeSrc": "1180:2:4",
+                        "nodeType": "YulLiteral",
+                        "src": "1180:2:4",
+                        "type": "",
+                        "value": "32"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "add",
+                      "nativeSrc": "1165:3:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "1165:3:4"
+                    },
+                    "nativeSrc": "1165:18:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "1165:18:4"
+                  },
+                  "variableNames": [
+                    {
+                      "name": "tail",
+                      "nativeSrc": "1157:4:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "1157:4:4"
+                    }
+                  ]
+                },
+                {
+                  "expression": {
+                    "arguments": [
+                      {
+                        "name": "headStart",
+                        "nativeSrc": "1199:9:4",
+                        "nodeType": "YulIdentifier",
+                        "src": "1199:9:4"
+                      },
+                      {
+                        "arguments": [
+                          {
+                            "name": "value0",
+                            "nativeSrc": "1214:6:4",
+                            "nodeType": "YulIdentifier",
+                            "src": "1214:6:4"
+                          },
+                          {
+                            "arguments": [
+                              {
+                                "arguments": [
+                                  {
+                                    "kind": "number",
+                                    "nativeSrc": "1230:3:4",
+                                    "nodeType": "YulLiteral",
+                                    "src": "1230:3:4",
+                                    "type": "",
+                                    "value": "160"
+                                  },
+                                  {
+                                    "kind": "number",
+                                    "nativeSrc": "1235:1:4",
+                                    "nodeType": "YulLiteral",
+                                    "src": "1235:1:4",
+                                    "type": "",
+                                    "value": "1"
+                                  }
+                                ],
+                                "functionName": {
+                                  "name": "shl",
+                                  "nativeSrc": "1226:3:4",
+                                  "nodeType": "YulIdentifier",
+                                  "src": "1226:3:4"
+                                },
+                                "nativeSrc": "1226:11:4",
+                                "nodeType": "YulFunctionCall",
+                                "src": "1226:11:4"
+                              },
+                              {
+                                "kind": "number",
+                                "nativeSrc": "1239:1:4",
+                                "nodeType": "YulLiteral",
+                                "src": "1239:1:4",
+                                "type": "",
+                                "value": "1"
+                              }
+                            ],
+                            "functionName": {
+                              "name": "sub",
+                              "nativeSrc": "1222:3:4",
+                              "nodeType": "YulIdentifier",
+                              "src": "1222:3:4"
+                            },
+                            "nativeSrc": "1222:19:4",
+                            "nodeType": "YulFunctionCall",
+                            "src": "1222:19:4"
+                          }
+                        ],
+                        "functionName": {
+                          "name": "and",
+                          "nativeSrc": "1210:3:4",
+                          "nodeType": "YulIdentifier",
+                          "src": "1210:3:4"
+                        },
+                        "nativeSrc": "1210:32:4",
+                        "nodeType": "YulFunctionCall",
+                        "src": "1210:32:4"
+                      }
+                    ],
+                    "functionName": {
+                      "name": "mstore",
+                      "nativeSrc": "1192:6:4",
+                      "nodeType": "YulIdentifier",
+                      "src": "1192:6:4"
+                    },
+                    "nativeSrc": "1192:51:4",
+                    "nodeType": "YulFunctionCall",
+                    "src": "1192:51:4"
+                  },
+                  "nativeSrc": "1192:51:4",
+                  "nodeType": "YulExpressionStatement",
+                  "src": "1192:51:4"
+                }
+              ]
+            },
+            "name": "abi_encode_tuple_t_contract$_IEscrow_$1997__to_t_address__fromStack_reversed",
+            "nativeSrc": "1030:219:4",
+            "nodeType": "YulFunctionDefinition",
+            "parameters": [
+              {
+                "name": "headStart",
+                "nativeSrc": "1116:9:4",
+                "nodeType": "YulTypedName",
+                "src": "1116:9:4",
+                "type": ""
+              },
+              {
+                "name": "value0",
+                "nativeSrc": "1127:6:4",
+                "nodeType": "YulTypedName",
+                "src": "1127:6:4",
+                "type": ""
+              }
+            ],
+            "returnVariables": [
+              {
+                "name": "tail",
+                "nativeSrc": "1138:4:4",
+                "nodeType": "YulTypedName",
+                "src": "1138:4:4",
+                "type": ""
+              }
+            ],
+            "src": "1030:219:4"
+          }
+        ]
+      },
+      "contents": "{\n    { }\n    function abi_encode_tuple_t_stringliteral_71a7b8eb0c369952168940b19da63c55746262722ec550ba79af664cd59e1663__to_t_string_memory_ptr__fromStack_reversed(headStart) -> tail\n    {\n        mstore(headStart, 32)\n        mstore(add(headStart, 32), 27)\n        mstore(add(headStart, 64), \"attacker: payments rejected\")\n        tail := add(headStart, 96)\n    }\n    function abi_encode_tuple_t_rational_1_by_1__to_t_uint256__fromStack_reversed(headStart, value0) -> tail\n    {\n        tail := add(headStart, 32)\n        mstore(headStart, value0)\n    }\n    function abi_encode_tuple_t_bool__to_t_bool__fromStack_reversed(headStart, value0) -> tail\n    {\n        tail := add(headStart, 32)\n        mstore(headStart, iszero(iszero(value0)))\n    }\n    function abi_decode_tuple_t_bool(headStart, dataEnd) -> value0\n    {\n        if slt(sub(dataEnd, headStart), 32) { revert(0, 0) }\n        let value := calldataload(headStart)\n        if iszero(eq(value, iszero(iszero(value)))) { revert(0, 0) }\n        value0 := value\n    }\n    function abi_encode_tuple_t_contract$_IEscrow_$1997__to_t_address__fromStack_reversed(headStart, value0) -> tail\n    {\n        tail := add(headStart, 32)\n        mstore(headStart, and(value0, sub(shl(160, 1), 1)))\n    }\n}",
+      "id": 4,
+      "language": "Yul",
+      "name": "#utility.yul"
+    }
+  ],
+  "sourceMap": "488:891:3:-:0;;;657:83;;;;;;;;;;;;;;;;;;;;;;;;;;;;:::i;:::-;-1:-1:-1;;;;;702:31:3;;;488:891;;14:290:4;84:6;137:2;125:9;116:7;112:23;108:32;105:52;;;153:1;150;143:12;105:52;179:16;;-1:-1:-1;;;;;224:31:4;;214:42;;204:70;;270:1;267;260:12;204:70;293:5;14:290;-1:-1:-1;;;14:290:4:o;:::-;488:891:3;;;;;;;;;;;;;;;;;",
+  "deployedSourceMap": "488:891:3:-:0;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;936:14;;;;932:82;;;966:37;;-1:-1:-1;;;966:37:3;;216:2:4;966:37:3;;;198:21:4;255:2;235:18;;;228:30;294:29;274:18;;;267:57;341:18;;966:37:3;;;;;;;932:82;1028:16;;;;;;;1023:348;;1060:16;:23;;-1:-1:-1;;1060:23:3;;;;;1171:25;;-1:-1:-1;;;1171:25:3;;-1:-1:-1;1171:25:3;;;524::4;-1:-1:-1;;;;;1171:6:3;:22;;;;497:18:4;;1171:25:3;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;1167:194;;1302:13;:20;;-1:-1:-1;;1302:20:3;;;;;488:891;1167:194;1231:5;1215:21;;-1:-1:-1;;1215:21:3;;;1167:194;488:891;;;;;591:28;;;;;;;;;;-1:-1:-1;591:28:3;;;;;;;;;;;;;;725:14:4;;718:22;700:41;;688:2;673:18;591:28:3;;;;;;;;559:26;;;;;;;;;;-1:-1:-1;559:26:3;;;;;;;;746:87;;;;;;;;;;-1:-1:-1;746:87:3;;;;;:::i;:::-;804:14;:22;;-1:-1:-1;;804:22:3;;;;;;;;;;746:87;625:25;;;;;;;;;;-1:-1:-1;625:25:3;;;;;;;;;;;522:31;;;;;;;;;;;;;;;;;;-1:-1:-1;;;;;1210:32:4;;;1192:51;;1180:2;1165:18;522:31:3;1030:219:4;752:273;808:6;861:2;849:9;840:7;836:23;832:32;829:52;;;877:1;874;867:12;829:52;916:9;903:23;969:5;962:13;955:21;948:5;945:32;935:60;;991:1;988;981:12;935:60;1014:5;752:273;-1:-1:-1;;;752:273:4:o",
+  "source": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.19;\n\n/**\n * @title ReentrancyAttacker\n * @notice TEST-ONLY contract. It is never deployed by the migrations and is not\n *         part of the marketplace. It exists so the test suite can prove that\n *         MarketplaceEscrow's `nonReentrant` guard and checks-effects-\n *         interactions ordering actually hold.\n */\ninterface IEscrow {\n    function confirmDelivery(uint256 orderId) external;\n    function withdraw() external;\n}\n\ncontract ReentrancyAttacker {\n    IEscrow public immutable escrow;\n    bool public rejectPayments;\n    bool public reentryAttempted;\n    bool public reentryFailed;\n\n    constructor(address escrowAddress) {\n        escrow = IEscrow(escrowAddress);\n    }\n\n    function setRejectPayments(bool value) external {\n        rejectPayments = value;\n    }\n\n    /// @dev Called when the escrow pays this contract.\n    receive() external payable {\n        if (rejectPayments) {\n            revert(\"attacker: payments rejected\");\n        }\n        if (!reentryAttempted) {\n            reentryAttempted = true;\n            // Attempt to re-enter the escrow while it is mid-payout.\n            try escrow.confirmDelivery(1) {\n                reentryFailed = false; // the guard did NOT hold\n            } catch {\n                reentryFailed = true; // expected: guard held\n            }\n        }\n    }\n}\n",
+  "sourcePath": "C:\\Users\\durga\\OneDrive\\Documents\\Block  chain AI ONDC\\blockchain\\contracts\\test\\ReentrancyAttacker.sol",
+  "ast": {
+    "absolutePath": "project:/contracts/test/ReentrancyAttacker.sol",
+    "exportedSymbols": {
+      "IEscrow": [
+        1997
+      ],
+      "ReentrancyAttacker": [
+        2066
+      ]
+    },
+    "id": 2067,
+    "license": "MIT",
+    "nodeType": "SourceUnit",
+    "nodes": [
+      {
+        "id": 1987,
+        "literals": [
+          "solidity",
+          "^",
+          "0.8",
+          ".19"
+        ],
+        "nodeType": "PragmaDirective",
+        "src": "32:24:3"
+      },
+      {
+        "abstract": false,
+        "baseContracts": [],
+        "canonicalName": "IEscrow",
+        "contractDependencies": [],
+        "contractKind": "interface",
+        "documentation": {
+          "id": 1988,
+          "nodeType": "StructuredDocumentation",
+          "src": "58:316:3",
+          "text": " @title ReentrancyAttacker\n @notice TEST-ONLY contract. It is never deployed by the migrations and is not\n         part of the marketplace. It exists so the test suite can prove that\n         MarketplaceEscrow's `nonReentrant` guard and checks-effects-\n         interactions ordering actually hold."
+        },
+        "fullyImplemented": false,
+        "id": 1997,
+        "linearizedBaseContracts": [
+          1997
+        ],
+        "name": "IEscrow",
+        "nameLocation": "385:7:3",
+        "nodeType": "ContractDefinition",
+        "nodes": [
+          {
+            "functionSelector": "fd84cb97",
+            "id": 1993,
+            "implemented": false,
+            "kind": "function",
+            "modifiers": [],
+            "name": "confirmDelivery",
+            "nameLocation": "408:15:3",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 1991,
+              "nodeType": "ParameterList",
+              "parameters": [
+                {
+                  "constant": false,
+                  "id": 1990,
+                  "mutability": "mutable",
+                  "name": "orderId",
+                  "nameLocation": "432:7:3",
+                  "nodeType": "VariableDeclaration",
+                  "scope": 1993,
+                  "src": "424:15:3",
+                  "stateVariable": false,
+                  "storageLocation": "default",
+                  "typeDescriptions": {
+                    "typeIdentifier": "t_uint256",
+                    "typeString": "uint256"
+                  },
+                  "typeName": {
+                    "id": 1989,
+                    "name": "uint256",
+                    "nodeType": "ElementaryTypeName",
+                    "src": "424:7:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_uint256",
+                      "typeString": "uint256"
+                    }
+                  },
+                  "visibility": "internal"
+                }
+              ],
+              "src": "423:17:3"
+            },
+            "returnParameters": {
+              "id": 1992,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "449:0:3"
+            },
+            "scope": 1997,
+            "src": "399:51:3",
+            "stateMutability": "nonpayable",
+            "virtual": false,
+            "visibility": "external"
+          },
+          {
+            "functionSelector": "3ccfd60b",
+            "id": 1996,
+            "implemented": false,
+            "kind": "function",
+            "modifiers": [],
+            "name": "withdraw",
+            "nameLocation": "464:8:3",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 1994,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "472:2:3"
+            },
+            "returnParameters": {
+              "id": 1995,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "483:0:3"
+            },
+            "scope": 1997,
+            "src": "455:29:3",
+            "stateMutability": "nonpayable",
+            "virtual": false,
+            "visibility": "external"
+          }
+        ],
+        "scope": 2067,
+        "src": "375:111:3",
+        "usedErrors": [],
+        "usedEvents": []
+      },
+      {
+        "abstract": false,
+        "baseContracts": [],
+        "canonicalName": "ReentrancyAttacker",
+        "contractDependencies": [],
+        "contractKind": "contract",
+        "fullyImplemented": true,
+        "id": 2066,
+        "linearizedBaseContracts": [
+          2066
+        ],
+        "name": "ReentrancyAttacker",
+        "nameLocation": "497:18:3",
+        "nodeType": "ContractDefinition",
+        "nodes": [
+          {
+            "constant": false,
+            "functionSelector": "e2fdcc17",
+            "id": 2000,
+            "mutability": "immutable",
+            "name": "escrow",
+            "nameLocation": "547:6:3",
+            "nodeType": "VariableDeclaration",
+            "scope": 2066,
+            "src": "522:31:3",
+            "stateVariable": true,
+            "storageLocation": "default",
+            "typeDescriptions": {
+              "typeIdentifier": "t_contract$_IEscrow_$1997",
+              "typeString": "contract IEscrow"
+            },
+            "typeName": {
+              "id": 1999,
+              "nodeType": "UserDefinedTypeName",
+              "pathNode": {
+                "id": 1998,
+                "name": "IEscrow",
+                "nameLocations": [
+                  "522:7:3"
+                ],
+                "nodeType": "IdentifierPath",
+                "referencedDeclaration": 1997,
+                "src": "522:7:3"
+              },
+              "referencedDeclaration": 1997,
+              "src": "522:7:3",
+              "typeDescriptions": {
+                "typeIdentifier": "t_contract$_IEscrow_$1997",
+                "typeString": "contract IEscrow"
+              }
+            },
+            "visibility": "public"
+          },
+          {
+            "constant": false,
+            "functionSelector": "5a2056ba",
+            "id": 2002,
+            "mutability": "mutable",
+            "name": "rejectPayments",
+            "nameLocation": "571:14:3",
+            "nodeType": "VariableDeclaration",
+            "scope": 2066,
+            "src": "559:26:3",
+            "stateVariable": true,
+            "storageLocation": "default",
+            "typeDescriptions": {
+              "typeIdentifier": "t_bool",
+              "typeString": "bool"
+            },
+            "typeName": {
+              "id": 2001,
+              "name": "bool",
+              "nodeType": "ElementaryTypeName",
+              "src": "559:4:3",
+              "typeDescriptions": {
+                "typeIdentifier": "t_bool",
+                "typeString": "bool"
+              }
+            },
+            "visibility": "public"
+          },
+          {
+            "constant": false,
+            "functionSelector": "50fc86dd",
+            "id": 2004,
+            "mutability": "mutable",
+            "name": "reentryAttempted",
+            "nameLocation": "603:16:3",
+            "nodeType": "VariableDeclaration",
+            "scope": 2066,
+            "src": "591:28:3",
+            "stateVariable": true,
+            "storageLocation": "default",
+            "typeDescriptions": {
+              "typeIdentifier": "t_bool",
+              "typeString": "bool"
+            },
+            "typeName": {
+              "id": 2003,
+              "name": "bool",
+              "nodeType": "ElementaryTypeName",
+              "src": "591:4:3",
+              "typeDescriptions": {
+                "typeIdentifier": "t_bool",
+                "typeString": "bool"
+              }
+            },
+            "visibility": "public"
+          },
+          {
+            "constant": false,
+            "functionSelector": "c7021981",
+            "id": 2006,
+            "mutability": "mutable",
+            "name": "reentryFailed",
+            "nameLocation": "637:13:3",
+            "nodeType": "VariableDeclaration",
+            "scope": 2066,
+            "src": "625:25:3",
+            "stateVariable": true,
+            "storageLocation": "default",
+            "typeDescriptions": {
+              "typeIdentifier": "t_bool",
+              "typeString": "bool"
+            },
+            "typeName": {
+              "id": 2005,
+              "name": "bool",
+              "nodeType": "ElementaryTypeName",
+              "src": "625:4:3",
+              "typeDescriptions": {
+                "typeIdentifier": "t_bool",
+                "typeString": "bool"
+              }
+            },
+            "visibility": "public"
+          },
+          {
+            "body": {
+              "id": 2017,
+              "nodeType": "Block",
+              "src": "692:48:3",
+              "statements": [
+                {
+                  "expression": {
+                    "id": 2015,
+                    "isConstant": false,
+                    "isLValue": false,
+                    "isPure": false,
+                    "lValueRequested": false,
+                    "leftHandSide": {
+                      "id": 2011,
+                      "name": "escrow",
+                      "nodeType": "Identifier",
+                      "overloadedDeclarations": [],
+                      "referencedDeclaration": 2000,
+                      "src": "702:6:3",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_contract$_IEscrow_$1997",
+                        "typeString": "contract IEscrow"
+                      }
+                    },
+                    "nodeType": "Assignment",
+                    "operator": "=",
+                    "rightHandSide": {
+                      "arguments": [
+                        {
+                          "id": 2013,
+                          "name": "escrowAddress",
+                          "nodeType": "Identifier",
+                          "overloadedDeclarations": [],
+                          "referencedDeclaration": 2008,
+                          "src": "719:13:3",
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_address",
+                            "typeString": "address"
+                          }
+                        }
+                      ],
+                      "expression": {
+                        "argumentTypes": [
+                          {
+                            "typeIdentifier": "t_address",
+                            "typeString": "address"
+                          }
+                        ],
+                        "id": 2012,
+                        "name": "IEscrow",
+                        "nodeType": "Identifier",
+                        "overloadedDeclarations": [],
+                        "referencedDeclaration": 1997,
+                        "src": "711:7:3",
+                        "typeDescriptions": {
+                          "typeIdentifier": "t_type$_t_contract$_IEscrow_$1997_$",
+                          "typeString": "type(contract IEscrow)"
+                        }
+                      },
+                      "id": 2014,
+                      "isConstant": false,
+                      "isLValue": false,
+                      "isPure": false,
+                      "kind": "typeConversion",
+                      "lValueRequested": false,
+                      "nameLocations": [],
+                      "names": [],
+                      "nodeType": "FunctionCall",
+                      "src": "711:22:3",
+                      "tryCall": false,
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_contract$_IEscrow_$1997",
+                        "typeString": "contract IEscrow"
+                      }
+                    },
+                    "src": "702:31:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_contract$_IEscrow_$1997",
+                      "typeString": "contract IEscrow"
+                    }
+                  },
+                  "id": 2016,
+                  "nodeType": "ExpressionStatement",
+                  "src": "702:31:3"
+                }
+              ]
+            },
+            "id": 2018,
+            "implemented": true,
+            "kind": "constructor",
+            "modifiers": [],
+            "name": "",
+            "nameLocation": "-1:-1:-1",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 2009,
+              "nodeType": "ParameterList",
+              "parameters": [
+                {
+                  "constant": false,
+                  "id": 2008,
+                  "mutability": "mutable",
+                  "name": "escrowAddress",
+                  "nameLocation": "677:13:3",
+                  "nodeType": "VariableDeclaration",
+                  "scope": 2018,
+                  "src": "669:21:3",
+                  "stateVariable": false,
+                  "storageLocation": "default",
+                  "typeDescriptions": {
+                    "typeIdentifier": "t_address",
+                    "typeString": "address"
+                  },
+                  "typeName": {
+                    "id": 2007,
+                    "name": "address",
+                    "nodeType": "ElementaryTypeName",
+                    "src": "669:7:3",
+                    "stateMutability": "nonpayable",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_address",
+                      "typeString": "address"
+                    }
+                  },
+                  "visibility": "internal"
+                }
+              ],
+              "src": "668:23:3"
+            },
+            "returnParameters": {
+              "id": 2010,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "692:0:3"
+            },
+            "scope": 2066,
+            "src": "657:83:3",
+            "stateMutability": "nonpayable",
+            "virtual": false,
+            "visibility": "public"
+          },
+          {
+            "body": {
+              "id": 2027,
+              "nodeType": "Block",
+              "src": "794:39:3",
+              "statements": [
+                {
+                  "expression": {
+                    "id": 2025,
+                    "isConstant": false,
+                    "isLValue": false,
+                    "isPure": false,
+                    "lValueRequested": false,
+                    "leftHandSide": {
+                      "id": 2023,
+                      "name": "rejectPayments",
+                      "nodeType": "Identifier",
+                      "overloadedDeclarations": [],
+                      "referencedDeclaration": 2002,
+                      "src": "804:14:3",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_bool",
+                        "typeString": "bool"
+                      }
+                    },
+                    "nodeType": "Assignment",
+                    "operator": "=",
+                    "rightHandSide": {
+                      "id": 2024,
+                      "name": "value",
+                      "nodeType": "Identifier",
+                      "overloadedDeclarations": [],
+                      "referencedDeclaration": 2020,
+                      "src": "821:5:3",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_bool",
+                        "typeString": "bool"
+                      }
+                    },
+                    "src": "804:22:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_bool",
+                      "typeString": "bool"
+                    }
+                  },
+                  "id": 2026,
+                  "nodeType": "ExpressionStatement",
+                  "src": "804:22:3"
+                }
+              ]
+            },
+            "functionSelector": "5a59799c",
+            "id": 2028,
+            "implemented": true,
+            "kind": "function",
+            "modifiers": [],
+            "name": "setRejectPayments",
+            "nameLocation": "755:17:3",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 2021,
+              "nodeType": "ParameterList",
+              "parameters": [
+                {
+                  "constant": false,
+                  "id": 2020,
+                  "mutability": "mutable",
+                  "name": "value",
+                  "nameLocation": "778:5:3",
+                  "nodeType": "VariableDeclaration",
+                  "scope": 2028,
+                  "src": "773:10:3",
+                  "stateVariable": false,
+                  "storageLocation": "default",
+                  "typeDescriptions": {
+                    "typeIdentifier": "t_bool",
+                    "typeString": "bool"
+                  },
+                  "typeName": {
+                    "id": 2019,
+                    "name": "bool",
+                    "nodeType": "ElementaryTypeName",
+                    "src": "773:4:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_bool",
+                      "typeString": "bool"
+                    }
+                  },
+                  "visibility": "internal"
+                }
+              ],
+              "src": "772:12:3"
+            },
+            "returnParameters": {
+              "id": 2022,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "794:0:3"
+            },
+            "scope": 2066,
+            "src": "746:87:3",
+            "stateMutability": "nonpayable",
+            "virtual": false,
+            "visibility": "external"
+          },
+          {
+            "body": {
+              "id": 2064,
+              "nodeType": "Block",
+              "src": "922:455:3",
+              "statements": [
+                {
+                  "condition": {
+                    "id": 2032,
+                    "name": "rejectPayments",
+                    "nodeType": "Identifier",
+                    "overloadedDeclarations": [],
+                    "referencedDeclaration": 2002,
+                    "src": "936:14:3",
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_bool",
+                      "typeString": "bool"
+                    }
+                  },
+                  "id": 2038,
+                  "nodeType": "IfStatement",
+                  "src": "932:82:3",
+                  "trueBody": {
+                    "id": 2037,
+                    "nodeType": "Block",
+                    "src": "952:62:3",
+                    "statements": [
+                      {
+                        "expression": {
+                          "arguments": [
+                            {
+                              "hexValue": "61747461636b65723a207061796d656e74732072656a6563746564",
+                              "id": 2034,
+                              "isConstant": false,
+                              "isLValue": false,
+                              "isPure": true,
+                              "kind": "string",
+                              "lValueRequested": false,
+                              "nodeType": "Literal",
+                              "src": "973:29:3",
+                              "typeDescriptions": {
+                                "typeIdentifier": "t_stringliteral_71a7b8eb0c369952168940b19da63c55746262722ec550ba79af664cd59e1663",
+                                "typeString": "literal_string \"attacker: payments rejected\""
+                              },
+                              "value": "attacker: payments rejected"
+                            }
+                          ],
+                          "expression": {
+                            "argumentTypes": [
+                              {
+                                "typeIdentifier": "t_stringliteral_71a7b8eb0c369952168940b19da63c55746262722ec550ba79af664cd59e1663",
+                                "typeString": "literal_string \"attacker: payments rejected\""
+                              }
+                            ],
+                            "id": 2033,
+                            "name": "revert",
+                            "nodeType": "Identifier",
+                            "overloadedDeclarations": [
+                              -19,
+                              -19
+                            ],
+                            "referencedDeclaration": -19,
+                            "src": "966:6:3",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_function_revert_pure$_t_string_memory_ptr_$returns$__$",
+                              "typeString": "function (string memory) pure"
+                            }
+                          },
+                          "id": 2035,
+                          "isConstant": false,
+                          "isLValue": false,
+                          "isPure": false,
+                          "kind": "functionCall",
+                          "lValueRequested": false,
+                          "nameLocations": [],
+                          "names": [],
+                          "nodeType": "FunctionCall",
+                          "src": "966:37:3",
+                          "tryCall": false,
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_tuple$__$",
+                            "typeString": "tuple()"
+                          }
+                        },
+                        "id": 2036,
+                        "nodeType": "ExpressionStatement",
+                        "src": "966:37:3"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "condition": {
+                    "id": 2040,
+                    "isConstant": false,
+                    "isLValue": false,
+                    "isPure": false,
+                    "lValueRequested": false,
+                    "nodeType": "UnaryOperation",
+                    "operator": "!",
+                    "prefix": true,
+                    "src": "1027:17:3",
+                    "subExpression": {
+                      "id": 2039,
+                      "name": "reentryAttempted",
+                      "nodeType": "Identifier",
+                      "overloadedDeclarations": [],
+                      "referencedDeclaration": 2004,
+                      "src": "1028:16:3",
+                      "typeDescriptions": {
+                        "typeIdentifier": "t_bool",
+                        "typeString": "bool"
+                      }
+                    },
+                    "typeDescriptions": {
+                      "typeIdentifier": "t_bool",
+                      "typeString": "bool"
+                    }
+                  },
+                  "id": 2063,
+                  "nodeType": "IfStatement",
+                  "src": "1023:348:3",
+                  "trueBody": {
+                    "id": 2062,
+                    "nodeType": "Block",
+                    "src": "1046:325:3",
+                    "statements": [
+                      {
+                        "expression": {
+                          "id": 2043,
+                          "isConstant": false,
+                          "isLValue": false,
+                          "isPure": false,
+                          "lValueRequested": false,
+                          "leftHandSide": {
+                            "id": 2041,
+                            "name": "reentryAttempted",
+                            "nodeType": "Identifier",
+                            "overloadedDeclarations": [],
+                            "referencedDeclaration": 2004,
+                            "src": "1060:16:3",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_bool",
+                              "typeString": "bool"
+                            }
+                          },
+                          "nodeType": "Assignment",
+                          "operator": "=",
+                          "rightHandSide": {
+                            "hexValue": "74727565",
+                            "id": 2042,
+                            "isConstant": false,
+                            "isLValue": false,
+                            "isPure": true,
+                            "kind": "bool",
+                            "lValueRequested": false,
+                            "nodeType": "Literal",
+                            "src": "1079:4:3",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_bool",
+                              "typeString": "bool"
+                            },
+                            "value": "true"
+                          },
+                          "src": "1060:23:3",
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_bool",
+                            "typeString": "bool"
+                          }
+                        },
+                        "id": 2044,
+                        "nodeType": "ExpressionStatement",
+                        "src": "1060:23:3"
+                      },
+                      {
+                        "clauses": [
+                          {
+                            "block": {
+                              "id": 2053,
+                              "nodeType": "Block",
+                              "src": "1197:80:3",
+                              "statements": [
+                                {
+                                  "expression": {
+                                    "id": 2051,
+                                    "isConstant": false,
+                                    "isLValue": false,
+                                    "isPure": false,
+                                    "lValueRequested": false,
+                                    "leftHandSide": {
+                                      "id": 2049,
+                                      "name": "reentryFailed",
+                                      "nodeType": "Identifier",
+                                      "overloadedDeclarations": [],
+                                      "referencedDeclaration": 2006,
+                                      "src": "1215:13:3",
+                                      "typeDescriptions": {
+                                        "typeIdentifier": "t_bool",
+                                        "typeString": "bool"
+                                      }
+                                    },
+                                    "nodeType": "Assignment",
+                                    "operator": "=",
+                                    "rightHandSide": {
+                                      "hexValue": "66616c7365",
+                                      "id": 2050,
+                                      "isConstant": false,
+                                      "isLValue": false,
+                                      "isPure": true,
+                                      "kind": "bool",
+                                      "lValueRequested": false,
+                                      "nodeType": "Literal",
+                                      "src": "1231:5:3",
+                                      "typeDescriptions": {
+                                        "typeIdentifier": "t_bool",
+                                        "typeString": "bool"
+                                      },
+                                      "value": "false"
+                                    },
+                                    "src": "1215:21:3",
+                                    "typeDescriptions": {
+                                      "typeIdentifier": "t_bool",
+                                      "typeString": "bool"
+                                    }
+                                  },
+                                  "id": 2052,
+                                  "nodeType": "ExpressionStatement",
+                                  "src": "1215:21:3"
+                                }
+                              ]
+                            },
+                            "errorName": "",
+                            "id": 2054,
+                            "nodeType": "TryCatchClause",
+                            "src": "1197:80:3"
+                          },
+                          {
+                            "block": {
+                              "id": 2059,
+                              "nodeType": "Block",
+                              "src": "1284:77:3",
+                              "statements": [
+                                {
+                                  "expression": {
+                                    "id": 2057,
+                                    "isConstant": false,
+                                    "isLValue": false,
+                                    "isPure": false,
+                                    "lValueRequested": false,
+                                    "leftHandSide": {
+                                      "id": 2055,
+                                      "name": "reentryFailed",
+                                      "nodeType": "Identifier",
+                                      "overloadedDeclarations": [],
+                                      "referencedDeclaration": 2006,
+                                      "src": "1302:13:3",
+                                      "typeDescriptions": {
+                                        "typeIdentifier": "t_bool",
+                                        "typeString": "bool"
+                                      }
+                                    },
+                                    "nodeType": "Assignment",
+                                    "operator": "=",
+                                    "rightHandSide": {
+                                      "hexValue": "74727565",
+                                      "id": 2056,
+                                      "isConstant": false,
+                                      "isLValue": false,
+                                      "isPure": true,
+                                      "kind": "bool",
+                                      "lValueRequested": false,
+                                      "nodeType": "Literal",
+                                      "src": "1318:4:3",
+                                      "typeDescriptions": {
+                                        "typeIdentifier": "t_bool",
+                                        "typeString": "bool"
+                                      },
+                                      "value": "true"
+                                    },
+                                    "src": "1302:20:3",
+                                    "typeDescriptions": {
+                                      "typeIdentifier": "t_bool",
+                                      "typeString": "bool"
+                                    }
+                                  },
+                                  "id": 2058,
+                                  "nodeType": "ExpressionStatement",
+                                  "src": "1302:20:3"
+                                }
+                              ]
+                            },
+                            "errorName": "",
+                            "id": 2060,
+                            "nodeType": "TryCatchClause",
+                            "src": "1278:83:3"
+                          }
+                        ],
+                        "externalCall": {
+                          "arguments": [
+                            {
+                              "hexValue": "31",
+                              "id": 2047,
+                              "isConstant": false,
+                              "isLValue": false,
+                              "isPure": true,
+                              "kind": "number",
+                              "lValueRequested": false,
+                              "nodeType": "Literal",
+                              "src": "1194:1:3",
+                              "typeDescriptions": {
+                                "typeIdentifier": "t_rational_1_by_1",
+                                "typeString": "int_const 1"
+                              },
+                              "value": "1"
+                            }
+                          ],
+                          "expression": {
+                            "argumentTypes": [
+                              {
+                                "typeIdentifier": "t_rational_1_by_1",
+                                "typeString": "int_const 1"
+                              }
+                            ],
+                            "expression": {
+                              "id": 2045,
+                              "name": "escrow",
+                              "nodeType": "Identifier",
+                              "overloadedDeclarations": [],
+                              "referencedDeclaration": 2000,
+                              "src": "1171:6:3",
+                              "typeDescriptions": {
+                                "typeIdentifier": "t_contract$_IEscrow_$1997",
+                                "typeString": "contract IEscrow"
+                              }
+                            },
+                            "id": 2046,
+                            "isConstant": false,
+                            "isLValue": false,
+                            "isPure": false,
+                            "lValueRequested": false,
+                            "memberLocation": "1178:15:3",
+                            "memberName": "confirmDelivery",
+                            "nodeType": "MemberAccess",
+                            "referencedDeclaration": 1993,
+                            "src": "1171:22:3",
+                            "typeDescriptions": {
+                              "typeIdentifier": "t_function_external_nonpayable$_t_uint256_$returns$__$",
+                              "typeString": "function (uint256) external"
+                            }
+                          },
+                          "id": 2048,
+                          "isConstant": false,
+                          "isLValue": false,
+                          "isPure": false,
+                          "kind": "functionCall",
+                          "lValueRequested": false,
+                          "nameLocations": [],
+                          "names": [],
+                          "nodeType": "FunctionCall",
+                          "src": "1171:25:3",
+                          "tryCall": true,
+                          "typeDescriptions": {
+                            "typeIdentifier": "t_tuple$__$",
+                            "typeString": "tuple()"
+                          }
+                        },
+                        "id": 2061,
+                        "nodeType": "TryStatement",
+                        "src": "1167:194:3"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "documentation": {
+              "id": 2029,
+              "nodeType": "StructuredDocumentation",
+              "src": "839:51:3",
+              "text": "@dev Called when the escrow pays this contract."
+            },
+            "id": 2065,
+            "implemented": true,
+            "kind": "receive",
+            "modifiers": [],
+            "name": "",
+            "nameLocation": "-1:-1:-1",
+            "nodeType": "FunctionDefinition",
+            "parameters": {
+              "id": 2030,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "902:2:3"
+            },
+            "returnParameters": {
+              "id": 2031,
+              "nodeType": "ParameterList",
+              "parameters": [],
+              "src": "922:0:3"
+            },
+            "scope": 2066,
+            "src": "895:482:3",
+            "stateMutability": "payable",
+            "virtual": false,
+            "visibility": "external"
+          }
+        ],
+        "scope": 2067,
+        "src": "488:891:3",
+        "usedErrors": [],
+        "usedEvents": []
+      }
+    ],
+    "src": "32:1348:3"
+  },
+  "compiler": {
+    "name": "solc",
+    "version": "0.8.37+commit.f401782d.Emscripten.clang"
+  },
+  "networks": {},
+  "schemaVersion": "3.4.16",
+  "updatedAt": "2026-11-05T13:53:02.709Z",
+  "devdoc": {
+    "kind": "dev",
+    "methods": {},
+    "version": 1
+  },
+  "userdoc": {
+    "kind": "user",
+    "methods": {},
+    "version": 1
+  }
+}

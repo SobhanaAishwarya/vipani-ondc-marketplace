@@ -1,0 +1,57 @@
+{
+  "network": "development",
+  "chainId": 1337,
+  "measuredAt": "2026-11-05T10:42:06.406Z",
+  "contracts": {
+    "TrustRegistry": "0x9b1f7F645351AF3631a656421eD2e40f2802E6c0",
+    "MarketplaceEscrow": "0x67B5656d60a809915323Bf2C40A8bEF15A152e3e"
+  },
+  "sampleCount": 8,
+  "minSeconds": 0.025,
+  "meanSeconds": 0.047,
+  "maxSeconds": 0.081,
+  "kpiThresholdSeconds": 30,
+  "allUnderThreshold": true,
+  "samples": [
+    {
+      "operation": "registerSeller",
+      "seconds": 0.081,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "recordTransaction",
+      "seconds": 0.029,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "updateTrustScore",
+      "seconds": 0.031,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "recordFraudEvent",
+      "seconds": 0.03,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "escrow.createOrder",
+      "seconds": 0.076,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "escrow.confirmDelivery",
+      "seconds": 0.054,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "escrow.raiseDispute",
+      "seconds": 0.025,
+      "underThirtySeconds": true
+    },
+    {
+      "operation": "escrow.resolveDispute",
+      "seconds": 0.05,
+      "underThirtySeconds": true
+    }
+  ]
+}

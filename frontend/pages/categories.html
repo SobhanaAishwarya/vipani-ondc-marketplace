@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Categories · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <h1>Browse by category</h1>
+  <p class="muted mb-lg" style="max-width:56ch">
+    Every category below is drawn from what sellers on the network actually list.
+  </p>
+  <div class="grid grid-3" id="cats"></div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+async function load() {
+  const host = $("#cats");
+  host.innerHTML = `<div class="card">${UI.skeletonLines(3)}</div>`.repeat(6);
+  try {
+    const rows = await api("/api/products/categories/summary", { auth: false });
+    if (!rows.length) {
+      host.innerHTML = UI.empty({ title: "No categories yet", text: "The catalogue is empty." });
+      return;
+    }
+    host.innerHTML = rows.map(c => `
+      <a class="pcard" href="/products.html?category=${encodeURIComponent(c.category)}"
+         style="text-decoration:none">
+        <div class="pthumb" style="aspect-ratio:16/7">${thumbArt(c.category, c.category)}</div>
+        <div class="pbody">
+          <div style="font-family:var(--font-display);font-size:var(--step-1);font-weight:620;color:var(--ink-900)">
+            ${esc(c.category)}
+          </div>
+          <div class="small muted">
+            ${fmt.number(c.products)} ${c.products === 1 ? "listing" : "listings"}
+            · ${fmt.number(c.sellers)} ${c.sellers === 1 ? "seller" : "sellers"}
+          </div>
+        </div>
+      </a>`).join("");
+  } catch (err) {
+    host.innerHTML = UI.error(err.message);
+  }
+}
+load();
+</script>
+</body>
+</html>

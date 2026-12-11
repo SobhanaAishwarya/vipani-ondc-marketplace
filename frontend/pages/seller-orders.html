@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div>
+      <h1>Orders</h1>
+      <p class="muted mb">Payment is held in escrow until the buyer confirms delivery.</p>
+      <div class="tabs" id="tabs">
+        <button class="on" data-filter="todo">Needs action</button>
+        <button data-filter="all">All</button>
+        <button data-filter="done">Completed</button>
+      </div>
+      <div id="list"></div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+let orders = [];
+let filter = "todo";
+
+function card(o) {
+  const canShip = o.status === "CONFIRMED";
+  const canCancel = ["CONFIRMED", "AWAITING_PAYMENT"].includes(o.status);
+  const waitingOnBuyer = o.status === "AWAITING_PAYMENT";
+
+  return `
+    <div class="card mb">
+      <div class="spread">
+        <div class="cluster grow">
+          <div style="width:52px;height:52px;border-radius:10px;overflow:hidden;flex:none">
+            ${thumbArt(o.product_name || String(o.id), "")}
+          </div>
+          <div class="grow">
+            <div style="font-weight:560" class="clamp-2">${esc(o.product_name || "Order")}</div>
+            <div class="small muted">Order #${o.id} · ${esc(o.buyer_name || "Buyer")} ·
+              quantity ${o.quantity} · ${fmt.relative(o.created_at)}</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:560">${fmt.money(o.amount, o.currency)}</div>
+          ${UI.statusBadge(o.status)}
+        </div>
+      </div>
+
+      ${waitingOnBuyer ? `
+        <div class="alert info mt"><div>The buyer has not paid yet. Nothing to ship until
+          the payment is held in escrow.</div></div>` : ""}
+      ${o.status === "DISPUTED" ? `
+        <div class="alert warn mt"><div>The buyer reported a problem, so the payment is on
+          hold. <a href="/disputes.html">Reply to the case</a>.</div></div>` : ""}
+      ${o.shipping_city ? `<div class="small muted mt">Delivering to ${esc(o.shipping_city)}</div>` : ""}
+
+      ${canShip || canCancel ? `
+        <div class="row mt">
+          ${canShip ? `<button class="btn small" data-set="${o.id}" data-status="SHIPPED">Mark shipped</button>` : ""}
+          ${canCancel ? `<button class="btn small ghost" data-set="${o.id}" data-status="CANCELLED">Cancel order</button>` : ""}
+        </div>` : ""}
+    </div>`;
+}
+
+function paint() {
+  const host = $("#list");
+  const shown = orders.filter(o =>
+    filter === "todo" ? ["CONFIRMED", "AWAITING_PAYMENT", "DISPUTED"].includes(o.status)
+    : filter === "done" ? ["COMPLETED", "CANCELLED", "REFUNDED"].includes(o.status)
+    : true);
+
+  host.innerHTML = shown.length
+    ? shown.map(card).join("")
+    : UI.empty({
+        title: orders.length ? "Nothing in this view" : "No orders yet",
+        text: orders.length ? "Try another tab."
+                            : "Orders placed against your listings will appear here.",
+      });
+
+  $$("[data-set]").forEach(button =>
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      button.innerHTML = '<span class="spinner"></span>';
+      try {
+        await api(`/api/orders/${button.dataset.set}/status?new_status=${button.dataset.status}`,
+                  { method: "POST" });
+        toast(`Order marked ${button.dataset.status.toLowerCase()}`);
+        load();
+      } catch (err) {
+        toast(err.message, "error");
+        button.disabled = false;
+        button.textContent = button.dataset.status === "SHIPPED" ? "Mark shipped" : "Cancel order";
+      }
+    }));
+}
+
+$$("#tabs button").forEach(button =>
+  button.addEventListener("click", () => {
+    $$("#tabs button").forEach(b => b.classList.remove("on"));
+    button.classList.add("on");
+    filter = button.dataset.filter;
+    paint();
+  }));
+
+async function load() {
+  if (!requireRole("SELLER")) return;
+  $("#list").innerHTML = `<div class="card mb">${UI.skeletonLines(2)}</div>`.repeat(2);
+  try {
+    orders = await api("/api/orders");
+    paint();
+  } catch (err) {
+    $("#list").innerHTML = UI.error(err.message);
+  }
+}
+load();
+</script>
+</body>
+</html>

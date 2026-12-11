@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sellers &amp; listings · Vipani admin</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div>
+      <h1>Sellers &amp; listings</h1>
+      <p class="muted mb">Verification is the one trust component an administrator controls,
+        so it is worth 15 of the 100 points and nothing else here can be edited by hand.</p>
+
+      <div class="tabs" id="tabs">
+        <button class="on" data-tab="sellers">Sellers</button>
+        <button data-tab="products">Listings</button>
+      </div>
+
+      <div class="row-tight mb">
+        <div class="searchbox compact grow" style="max-width:320px">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/>
+            <path d="m13.5 13.5 3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <input type="search" id="q" placeholder="Filter by name">
+        </div>
+      </div>
+
+      <div id="panel"></div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+let tab = "sellers";
+let sellers = [];
+let products = [];
+
+function sellerTable(rows) {
+  if (!rows.length) return UI.empty({ title: "No sellers match" });
+  return `
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Seller</th><th>Record</th><th class="num">Completed</th>
+          <th class="num">Cancelled</th><th class="num">Issues</th><th>Verification</th><th></th>
+        </tr></thead>
+        <tbody>${rows.map(s => `
+          <tr>
+            <td>
+              <div style="font-weight:540">${esc(s.business_name)}</div>
+              <div class="small muted">${esc(s.category)}</div>
+            </td>
+            <td style="min-width:130px">
+              <div class="cluster"><strong class="tnum">${s.trust_score.toFixed(0)}</strong>
+                <span class="small muted">${esc(UI.trustWord(s.trust_score))}</span></div>
+              ${UI.meter(s.trust_score)}
+            </td>
+            <td class="num">${fmt.number(s.successful_transactions)}</td>
+            <td class="num">${fmt.number(s.cancelled_transactions)}</td>
+            <td class="num">${fmt.number(s.disputes)}</td>
+            <td>${UI.statusBadge(s.verification_status)}</td>
+            <td style="text-align:right;white-space:nowrap">
+              ${s.verification_status !== "VERIFIED"
+                ? `<button class="btn small" data-verify="${s.seller_id}" data-to="VERIFIED">Verify</button>` : ""}
+              ${s.verification_status !== "REJECTED"
+                ? `<button class="btn small ghost" data-verify="${s.seller_id}" data-to="REJECTED">Reject</button>` : ""}
+            </td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function productTable(rows) {
+  if (!rows.length) return UI.empty({ title: "No listings match" });
+  return `
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Listing</th><th>Seller</th><th class="num">Price</th>
+          <th class="num">Stock</th><th>Source</th>
+        </tr></thead>
+        <tbody>${rows.slice(0, 300).map(p => `
+          <tr>
+            <td>
+              <div class="cluster">
+                <div style="width:36px;height:36px;border-radius:7px;overflow:hidden;flex:none">
+                  ${productThumb(p)}
+                </div>
+                <div>
+                  <a href="/product-detail.html?id=${p.id}" style="font-weight:540">${esc(p.name)}</a>
+                  <div class="small muted">${esc(p.category)}</div>
+                </div>
+              </div>
+            </td>
+            <td class="small">${esc(p.seller_name)}</td>
+            <td class="num">${fmt.money(p.price)}</td>
+            <td class="num">${fmt.number(p.stock)}</td>
+            <td>${p.is_demo ? `<span class="badge amber">Demo</span>`
+                            : `<span class="badge blue">Real data</span>`}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+      ${rows.length > 300 ? `<p class="small muted" style="padding:var(--space-3)">
+        Showing the first 300 of ${fmt.number(rows.length)}. Narrow the filter to see more.</p>` : ""}
+    </div>`;
+}
+
+function paint() {
+  const q = $("#q").value.trim().toLowerCase();
+  const host = $("#panel");
+  if (tab === "sellers") {
+    host.innerHTML = sellerTable(sellers.filter(s =>
+      !q || s.business_name.toLowerCase().includes(q)));
+    $$("[data-verify]").forEach(button =>
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner"></span>';
+        try {
+          await api(`/api/sellers/${button.dataset.verify}/verify?new_status=${button.dataset.to}`,
+                    { method: "POST" });
+          toast(`Seller marked ${button.dataset.to.toLowerCase()}`);
+          load();
+        } catch (err) {
+          toast(err.message, "error");
+          button.disabled = false;
+        }
+      }));
+  } else {
+    host.innerHTML = productTable(products.filter(p =>
+      !q || p.name.toLowerCase().includes(q) || (p.seller_name || "").toLowerCase().includes(q)));
+  }
+}
+
+$$("#tabs button").forEach(button =>
+  button.addEventListener("click", () => {
+    $$("#tabs button").forEach(b => b.classList.remove("on"));
+    button.classList.add("on");
+    tab = button.dataset.tab;
+    paint();
+  }));
+$("#q").addEventListener("input", paint);
+
+async function load() {
+  if (!requireRole("ADMIN")) return;
+  $("#panel").innerHTML = `<div class="card">${UI.skeletonLines(5)}</div>`;
+  try {
+    [sellers, products] = await Promise.all([
+      api("/api/admin/trust-scores"),
+      api("/api/admin/products?limit=1000"),
+    ]);
+    paint();
+  } catch (err) {
+    $("#panel").innerHTML = UI.error(err.message);
+  }
+}
+load();
+</script>
+</body>
+</html>

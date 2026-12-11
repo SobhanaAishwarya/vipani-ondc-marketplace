@@ -1,0 +1,55 @@
+{
+  "WHAT_THIS_IS": "A counterfactual replay of the order-risk gate over real Olist orders held out of training. It estimates failures the gate would have prevented. It is NOT a measured reduction in live disputes, and this deployment has no live dispute history to compare against.",
+  "dataset": "Olist Brazilian E-Commerce (CC BY-NC-SA 4.0)",
+  "model": "order-risk-randomforest-olist-v1",
+  "test_period_begins": "2018-05-18T09:13:19",
+  "orders_in_test_period": 19442,
+  "failures_in_test_period": 293,
+  "base_failure_rate": 0.01507,
+  "service_hold_threshold": 0.968944099378882,
+  "service_warn_threshold": 0.04487284997119578,
+  "operating_points": [
+    {
+      "threshold": 0.0,
+      "orders_held": 19442,
+      "share_of_orders_held": 1.0,
+      "failures_prevented": 293,
+      "share_of_all_failures_prevented": 1.0,
+      "good_orders_blocked": 19149,
+      "precision": 0.01507,
+      "lift_over_base_rate": 1.0,
+      "is_service_hold_threshold": false,
+      "is_service_warn_threshold": false
+    },
+    {
+      "threshold": 0.044873,
+      "orders_held": 11,
+      "share_of_orders_held": 0.000566,
+      "failures_prevented": 2,
+      "share_of_all_failures_prevented": 0.006826,
+      "good_orders_blocked": 9,
+      "precision": 0.181818,
+      "lift_over_base_rate": 12.065,
+      "is_service_hold_threshold": false,
+      "is_service_warn_threshold": true
+    },
+    {
+      "threshold": 0.968944,
+      "orders_held": 1,
+      "share_of_orders_held": 5.1e-05,
+      "failures_prevented": 1,
+      "share_of_all_failures_prevented": 0.003413,
+      "good_orders_blocked": 0,
+      "precision": 1.0,
+      "lift_over_base_rate": 66.355,
+      "is_service_hold_threshold": true,
+      "is_service_warn_threshold": false
+    }
+  ],
+  "limitations": [
+    "Historical counterfactual, not a live A/B comparison.",
+    "A blocked order's true outcome is unobservable in production (selective labels); this works only because the labels are historical.",
+    "'Failure' means the order never reached delivered - broader than a dispute.",
+    "Trained on a Brazilian marketplace 2016-2018; transfer is assumed, not proven."
+  ]
+}

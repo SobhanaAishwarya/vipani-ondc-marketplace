@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insights · Vipani admin</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+<style>
+/* Chart roles, so every mark on this page draws from the same small set of
+   tokens rather than from ad-hoc hex. One hue carries magnitude; the reserved
+   status colours carry state and are never reused as a series. */
+.viz {
+  --series-1: var(--brand-700);
+  --series-1-soft: var(--brand-100);
+  --good: var(--good-700);
+  --warn: var(--gold-500);
+  --bad: var(--bad-700);
+  --axis: var(--ink-300);
+  --ink-label: var(--text-muted);
+}
+.histogram { display: flex; align-items: flex-end; gap: 3px; height: 150px; }
+.histogram .col {
+  flex: 1; background: var(--series-1-soft); border-radius: 4px 4px 0 0;
+  position: relative; min-height: 2px; transition: background var(--fast);
+}
+.histogram .col[data-n="0"] { background: var(--ink-100); }
+.histogram .col:hover { background: var(--series-1); }
+.axis-row { display: flex; gap: 3px; margin-top: 6px; }
+.axis-row span { flex: 1; text-align: center; font-size: .66rem; color: var(--ink-label); }
+.metric-table td.num, .metric-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.metric-table tr.lead td { background: var(--brand-50); font-weight: 600; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight viz">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div class="stack-lg">
+      <div>
+        <h1>Insights</h1>
+        <p class="muted" style="max-width:68ch">Model results and network activity. Every
+          figure below is either counted from this database or read from a model report that
+          records its own protocol — nothing here is a target or an estimate.</p>
+      </div>
+
+      <section class="card">
+        <div class="panel-title">
+          <div><h3 style="margin:0">Recommendation quality</h3>
+            <p class="small muted" style="margin:2px 0 0">Offline ranking evaluation</p></div>
+          <span id="rec-badge"></span>
+        </div>
+        <div id="recs"></div>
+      </section>
+
+      <section class="card">
+        <div class="panel-title"><h3 style="margin:0">Seller records</h3></div>
+        <div id="trust"></div>
+      </section>
+
+      <section class="card">
+        <div class="panel-title"><h3 style="margin:0">Order risk</h3></div>
+        <div id="risk"></div>
+      </section>
+
+      <section class="card">
+        <div class="panel-title"><h3 style="margin:0">Activity</h3>
+          <span class="small muted">last 60 days</span></div>
+        <div id="activity"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+const stat = (label, value, sub) => `
+  <div class="stat"><div class="label">${esc(label)}</div>
+  <div class="value">${value}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+
+/* A histogram of one measure over fixed bands: one hue, light to dark by
+   nothing but height, with the count on hover and the band labels below. */
+function histogram(values, bands, labeller) {
+  const counts = new Array(bands).fill(0);
+  values.forEach(v => counts[Math.min(bands - 1, Math.floor((v / 100) * bands))]++);
+  const max = Math.max(1, ...counts);
+  return `
+    <div class="histogram">
+      ${counts.map((n, i) => `
+        <div class="col" data-n="${n}" style="height:${(n / max) * 100}%"
+             title="${esc(labeller(i))}: ${n} ${n === 1 ? "seller" : "sellers"}"></div>`).join("")}
+    </div>
+    <div class="axis-row">
+      ${counts.map((_, i) => `<span>${i % 2 === 0 ? esc(labeller(i).split("–")[0]) : ""}</span>`).join("")}
+    </div>`;
+}
+
+async function loadRecommendations() {
+  const host = $("#recs");
+  host.innerHTML = UI.skeletonLines(4);
+  try {
+    const r = await api("/api/analytics/recommendations");
+    const off = r.offline_evaluation;
+    const live = r.live.by_strategy;
+
+    if (!off) {
+      host.innerHTML = UI.empty({
+        title: "No evaluation on file",
+        text: "Run ml/recommendation/evaluate_ranking.py to produce it.",
+      });
+      return;
+    }
+
+    $("#rec-badge").innerHTML = `<span class="badge blue">Not a click-through rate</span>`;
+
+    const models = Object.keys(off.results);
+    const ks = Object.keys(off.results[models[0]].at_k).sort((a, b) => a - b);
+    const headline = off.headline;
+
+    host.innerHTML = `
+      <div class="alert info mb"><div>${esc(off.DATA_LABEL)}</div></div>
+
+      <div class="grid grid-3 mb">
+        ${stat("NDCG@10, hybrid engine", headline.hybrid_engine.toFixed(4),
+               "higher is better")}
+        ${stat("NDCG@10, popularity baseline", headline.popularity_baseline.toFixed(4),
+               "what no personalisation scores")}
+        ${stat("Relative change",
+               `${headline.relative_change_percent > 0 ? "+" : ""}${headline.relative_change_percent}%`,
+               "ranking quality, not clicks")}
+      </div>
+
+      <dl class="kv small mb">
+        <dt>Dataset</dt><dd>${esc(off.dataset)} <span class="faint">(${esc(off.licence)})</span></dd>
+        <dt>Protocol</dt><dd>${esc(off.protocol.split)}, cutoff ${fmt.date(off.protocol.cutoff)}</dd>
+        <dt>Training interactions</dt><dd class="tnum">${fmt.tech(off.protocol.training_interactions)}</dd>
+        <dt>Candidate items</dt><dd class="tnum">${fmt.tech(off.protocol.candidate_items)}</dd>
+        <dt>Customers evaluated</dt><dd class="tnum">${fmt.tech(off.protocol.customers_evaluated)}
+          ${off.protocol.customers_eligible ? `<span class="faint">of ${fmt.tech(off.protocol.customers_eligible)} eligible</span>` : ""}</dd>
+        <dt>Ground truth</dt><dd>${esc(off.protocol.ground_truth)}</dd>
+      </dl>
+
+      <div class="table-wrap metric-table">
+        <table>
+          <thead><tr><th>Ranker</th><th class="num">K</th><th class="num">Precision@K</th>
+            <th class="num">Recall@K</th><th class="num">MAP@K</th><th class="num">NDCG@K</th>
+            <th class="num">Hit rate@K</th></tr></thead>
+          <tbody>
+            ${models.flatMap(m => ks.map(k => {
+              const v = off.results[m].at_k[k];
+              return `<tr class="${m === "hybrid" && k === "10" ? "lead" : ""}">
+                <td>${esc(m)}</td><td class="num">${k}</td>
+                <td class="num">${v.precision.toFixed(4)}</td>
+                <td class="num">${v.recall.toFixed(4)}</td>
+                <td class="num">${v.map.toFixed(4)}</td>
+                <td class="num">${v.ndcg.toFixed(4)}</td>
+                <td class="num">${v.hit_rate.toFixed(4)}</td></tr>`;
+            })).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="row-tight mt">
+        ${models.map(m => `<span class="chip">${esc(m)} coverage@10
+          <strong>${(off.results[m].catalogue_coverage_at_10 * 100).toFixed(1)}%</strong></span>`).join("")}
+      </div>
+
+      <details class="mt">
+        <summary class="small" style="cursor:pointer">What this measurement cannot show</summary>
+        <ul class="small muted mt">${off.limitations.map(l => `<li>${esc(l)}</li>`).join("")}</ul>
+      </details>
+
+      <h4 class="mt-lg">Engagement on this deployment</h4>
+      ${live.length ? `
+        <div class="table-wrap">
+          <table><thead><tr><th>Strategy</th><th class="num">Impressions</th>
+            <th class="num">Clicks</th><th class="num">Purchases</th><th class="num">CTR</th></tr></thead>
+            <tbody>${live.map(s => `<tr><td>${esc(s.strategy)}</td>
+              <td class="num">${fmt.number(s.impressions)}</td>
+              <td class="num">${fmt.number(s.clicks)}</td>
+              <td class="num">${fmt.number(s.purchases)}</td>
+              <td class="num"><strong>${fmt.percent(s.ctr, 2)}</strong></td></tr>`).join("")}
+            </tbody></table>
+        </div>`
+        : `<p class="small muted">No recommendations have been shown yet, so there is nothing
+             to count. This figure fills in from real use and is never seeded.</p>`}
+      <p class="small faint mt">${esc(r.live.note)}</p>`;
+  } catch (err) {
+    host.innerHTML = UI.error(err.message);
+  }
+}
+
+async function loadTrustAndActivity() {
+  const trustHost = $("#trust");
+  const activityHost = $("#activity");
+  trustHost.innerHTML = UI.skeletonLines(3);
+  activityHost.innerHTML = UI.skeletonLines(3);
+  try {
+    const ts = await api("/api/analytics/timeseries?days=60");
+    const scores = ts.trust_score_distribution;
+    const average = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+
+    trustHost.innerHTML = `
+      <div class="grid grid-3 mb">
+        ${stat("Sellers", fmt.number(scores.length))}
+        ${stat("Average record", average.toFixed(1), "out of 100")}
+        ${stat("Above 70", fmt.number(scores.filter(s => s >= 70).length),
+               "very good or better")}
+      </div>
+      ${histogram(scores, 10, i => `${i * 10}–${i * 10 + 9}`)}
+      <p class="small muted mt">Distribution of seller records across ten bands. Each one is
+        computed from that seller's own delivery history, not assigned.</p>
+
+      <h4 class="mt-lg">Best records</h4>
+      <div class="table-wrap">
+        <table><thead><tr><th>Seller</th><th>Record</th><th class="num">Orders here</th></tr></thead>
+          <tbody>${ts.top_sellers.map(s => `
+            <tr><td>${esc(s.name)}</td>
+              <td style="min-width:140px"><div class="cluster">
+                <strong class="tnum">${s.trust_score.toFixed(0)}</strong>
+                <span class="small muted">${esc(UI.trustWord(s.trust_score))}</span></div>
+                ${UI.meter(s.trust_score)}</td>
+              <td class="num">${fmt.number(s.orders)}</td></tr>`).join("")}
+          </tbody></table>
+      </div>`;
+
+    const orders = ts.orders;
+    activityHost.innerHTML = orders.length ? `
+      <div class="grid grid-3 mb">
+        ${stat("Orders", fmt.number(orders.reduce((a, o) => a + o.count, 0)))}
+        ${stat("Issues raised", fmt.number(ts.disputes.reduce((a, d) => a + d.count, 0)))}
+        ${stat("Busiest day", orders.reduce((a, o) => o.count > a.count ? o : a).date)}
+      </div>
+      ${barChart(orders.map(o => o.count), orders.map(o => o.date.slice(5)),
+                 { formatter: v => `${v} orders` })}`
+      : UI.empty({
+          title: "No activity yet",
+          text: "Orders and issues appear here as the marketplace is used. Nothing is pre-filled.",
+        });
+  } catch (err) {
+    trustHost.innerHTML = UI.error(err.message);
+    activityHost.innerHTML = "";
+  }
+}
+
+async function loadRisk() {
+  const host = $("#risk");
+  host.innerHTML = UI.skeletonLines(3);
+  try {
+    const f = await api("/api/analytics/fraud");
+    const bands = [["LOW", "Cleared", "var(--good)"],
+                   ["MEDIUM", "Flagged", "var(--warn)"],
+                   ["HIGH", "Held", "var(--bad)"]];
+    const counts = bands.map(([k]) => f.by_risk_level[k] || 0);
+    const total = counts.reduce((a, b) => a + b, 0);
+
+    host.innerHTML = `
+      <div class="grid grid-3 mb">
+        ${stat("Orders scored", fmt.number(f.orders_total))}
+        ${stat("Held", fmt.number(f.orders_flagged), fmt.percent(f.flag_rate, 2) + " of orders")}
+        ${stat("Issues on allowed orders", fmt.number(f.disputes_on_allowed_orders),
+               fmt.percent(f.dispute_rate_on_allowed, 2) + " of allowed")}
+      </div>
+      ${total ? `<div class="stack">
+        ${bands.map(([, label, colour], i) => `
+          <div>
+            <div class="spread small">
+              <span class="cluster"><i style="width:10px;height:10px;border-radius:3px;
+                background:${colour};display:inline-block"></i> ${esc(label)}</span>
+              <span class="tnum"><strong>${fmt.number(counts[i])}</strong>
+                <span class="muted">${fmt.percent(counts[i] / total, 1)}</span></span>
+            </div>
+            <div class="meter" style="margin-top:6px">
+              <span style="width:${(counts[i] / total) * 100}%;background:${colour}"></span></div>
+          </div>`).join("")}</div>`
+        : `<p class="small muted">No orders have been scored on this deployment yet.</p>`}
+      <p class="small muted mt">Model in use: <code>${esc(f.model_version)}</code>. It predicts
+        whether an order will complete, and is not a fraud classifier.</p>`;
+  } catch (err) {
+    host.innerHTML = UI.error(err.message);
+  }
+}
+
+if (requireRole("ADMIN")) {
+  loadRecommendations();
+  loadTrustAndActivity();
+  loadRisk();
+}
+</script>
+</body>
+</html>

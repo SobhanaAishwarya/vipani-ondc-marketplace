@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My account · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div class="stack-lg">
+      <div>
+        <h1 id="greeting">Your account</h1>
+        <p class="muted" id="sub"></p>
+      </div>
+
+      <div class="grid grid-4" id="stats"></div>
+
+      <section>
+        <div class="section-head">
+          <div><h2>Recent orders</h2></div>
+          <a class="btn secondary small" href="/orders.html">See all</a>
+        </div>
+        <div id="orders"></div>
+      </section>
+
+      <section id="recs-section" hidden>
+        <div class="section-head">
+          <div><h2>Picked for you</h2><p>Based on what you have been looking at.</p></div>
+        </div>
+        <div class="grid-products" id="recs"></div>
+      </section>
+
+      <section>
+        <div class="card sunk">
+          <div class="spread" style="flex-wrap:wrap;gap:var(--space-4)">
+            <div>
+              <h3 style="margin-bottom:4px">Your wallet</h3>
+              <p class="small muted" style="margin:0" id="wallet-line"></p>
+            </div>
+            <div id="wallet-action"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+const stat = (label, value, sub) => `
+  <div class="stat"><div class="label">${esc(label)}</div>
+  <div class="value">${value}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+
+function orderRow(o) {
+  const headline = {
+    AWAITING_PAYMENT: "Waiting for payment", CONFIRMED: "Paid — with the seller",
+    SHIPPED: "On its way", DELIVERED: "Delivered", COMPLETED: "Completed",
+    FRAUD_FLAGGED: "Paused for a check", DISPUTED: "Issue reported",
+    CANCELLED: "Cancelled", REFUNDED: "Refunded",
+  }[o.status] || o.status;
+  return `
+    <a class="spread" href="/order-detail.html?id=${o.id}"
+       style="padding:var(--space-3) 0;border-bottom:1px solid var(--border);text-decoration:none;color:inherit">
+      <div class="cluster grow">
+        <div style="width:44px;height:44px;border-radius:9px;overflow:hidden;flex:none">
+          ${thumbArt(o.product_name || String(o.id), "")}
+        </div>
+        <div class="grow">
+          <div class="small clamp-2" style="font-weight:540">${esc(o.product_name || "Order")}</div>
+          <div class="small muted">#${o.id} · ${fmt.relative(o.created_at)}</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="small" style="font-weight:540">${fmt.money(o.amount, o.currency)}</div>
+        <div class="small muted">${esc(headline)}</div>
+      </div>
+    </a>`;
+}
+
+async function load() {
+  if (!requireRole("BUYER")) return;
+  const user = Session.user;
+  $("#greeting").textContent = `Hello, ${(user.name || "").split(" ")[0] || "there"}`;
+  $("#sub").textContent = "Your orders, your wallet and what we think you might like.";
+
+  $("#stats").innerHTML = `<div class="stat">${UI.skeletonLines(2)}</div>`.repeat(4);
+  $("#orders").innerHTML = `<div class="card">${UI.skeletonLines(3)}</div>`;
+
+  let orders = [];
+  try {
+    orders = await api("/api/orders");
+  } catch (err) {
+    $("#orders").innerHTML = UI.error(err.message);
+  }
+
+  const open = orders.filter(o =>
+    ["AWAITING_PAYMENT", "CONFIRMED", "SHIPPED", "DELIVERED"].includes(o.status)).length;
+  const done = orders.filter(o => o.status === "COMPLETED").length;
+  const issues = orders.filter(o => ["DISPUTED", "FRAUD_FLAGGED"].includes(o.status)).length;
+  const spendByCurrency = {};
+  orders.filter(o => !["CANCELLED", "FRAUD_FLAGGED", "REFUNDED"].includes(o.status))
+    .forEach(o => {
+      const c = o.currency || "INR";
+      spendByCurrency[c] = (spendByCurrency[c] || 0) + o.amount;
+    });
+
+  $("#stats").innerHTML = [
+    stat("Orders in progress", fmt.number(open)),
+    stat("Completed", fmt.number(done)),
+    stat("Open issues", fmt.number(issues), issues ? "see Help & issues" : "nothing outstanding"),
+    stat("Spent", Object.keys(spendByCurrency).length
+      ? Object.entries(spendByCurrency).map(([c, v]) => fmt.money(v, c)).join(" · ")
+      : fmt.money(0), "across all your orders"),
+  ].join("");
+
+  $("#orders").innerHTML = orders.length
+    ? `<div class="card">${orders.slice(0, 5).map(orderRow).join("")}</div>`
+    : UI.empty({
+        title: "No orders yet",
+        text: "When you buy something it will show up here.",
+        action: '<a class="btn" href="/products.html">Start exploring</a>',
+      });
+
+  paintWallet();
+  loadRecommendations();
+}
+
+function paintWallet() {
+  const address = Session.user?.wallet_address;
+  $("#wallet-line").textContent = address
+    ? `Connected · ${address.slice(0, 10)}…${address.slice(-8)}`
+    : "Not connected yet. You will be asked to connect it the first time you pay.";
+  $("#wallet-action").innerHTML = address
+    ? `<span class="badge green">Connected</span>`
+    : `<button class="btn secondary" id="connect">Connect wallet</button>`;
+  const connect = $("#connect");
+  if (connect) {
+    connect.addEventListener("click", async () => {
+      connect.disabled = true;
+      connect.innerHTML = '<span class="spinner"></span> Check your wallet…';
+      try {
+        await Wallet.connect();
+        if (!Session.user?.wallet_address) throw new Error("The wallet was not linked.");
+        toast("Wallet connected");
+        paintWallet();
+      } catch (err) {
+        toast(err.message, "error");
+        connect.disabled = false;
+        connect.textContent = "Connect wallet";
+      }
+    });
+  }
+}
+
+async function loadRecommendations() {
+  try {
+    const data = await api("/api/recommendations?top_n=4");
+    if (!data.items.length) return;
+    $("#recs-section").hidden = false;
+    // `data.strategy` is the arm this buyer was assigned, and it travels with
+    // each card so a click is attributed to the arm that produced it.
+    $("#recs").innerHTML = data.items
+      .map(i => UI.productCard(i, { reason: i.reason, strategy: data.strategy }))
+      .join("");
+    UI.bindRecClicks($("#recs"));
+    UI.bindQuickAdd($("#recs"));
+  } catch { /* never load-bearing */ }
+}
+
+load();
+</script>
+</body>
+</html>

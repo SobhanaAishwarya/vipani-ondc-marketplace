@@ -1,13 +1,229 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TrustMesh — Blockchain-AI Enhanced ONDC</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vipani — Shop the open network</title>
+<meta name="description" content="Buy from sellers across an open commerce network. Every seller's record is open, and your payment is held until your order arrives.">
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="container inner">
+      <div>
+        <p class="eyebrow">An open commerce network</p>
+        <h1>Shop wider. Trust deeper.</h1>
+        <p class="lead">
+          Thousands of listings from independent sellers across an open network —
+          with every seller's delivery record in the open, and your money held
+          safely until your order arrives.
+        </p>
+        <form class="searchbox hero-search mb" id="hero-search" role="search">
+          <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8"/>
+            <path d="m13.5 13.5 3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <input type="search" name="q" placeholder="Search for anything — candles, sofas, toys…"
+                 aria-label="Search the network">
+        </form>
+        <div class="row">
+          <a class="btn large" href="/products.html">Start exploring</a>
+          <a class="btn large secondary" href="/register.html">Sell on Vipani</a>
+        </div>
+        <div class="row mt-lg" id="hero-stats"></div>
+      </div>
+
+      <!-- The cards below are filled from the live catalogue rather than mocked
+           up. A landing page that invents a product and a price is showing the
+           visitor something that does not exist. -->
+      <div class="hero-figure" id="hero-figure" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="section-head">
+      <div>
+        <h2>Shop by category</h2>
+        <p>Every category below is drawn from what sellers on the network actually list.</p>
+      </div>
+      <a class="btn secondary small hide-sm" href="/categories.html">All categories</a>
+    </div>
+    <div class="cat-tiles" id="cat-chips"></div>
+  </section>
+
+  <section class="container">
+    <div class="section-head">
+      <div>
+        <h2>Popular right now</h2>
+        <p>What buyers on the network are ordering most.</p>
+      </div>
+      <a class="btn secondary small hide-sm" href="/products.html">See everything</a>
+    </div>
+    <div class="grid-products" id="popular"></div>
+  </section>
+
+  <section class="container section" id="recs-section" hidden>
+    <div class="section-head">
+      <div>
+        <h2>Picked for you</h2>
+        <p>Based on what you have been looking at.</p>
+      </div>
+    </div>
+    <div class="grid-products" id="recs"></div>
+  </section>
+
+  <section class="container section">
+    <div class="grid grid-3">
+      <div class="card accent jade">
+        <div class="badge brand mb">Open records</div>
+        <h3>Every seller, in the open</h3>
+        <p class="small muted">Each seller carries a record built from what actually happened —
+          orders delivered, orders cancelled, deliveries that ran late. You can read it before
+          you buy, and nobody can quietly edit it.</p>
+      </div>
+      <div class="card accent rose">
+        <div class="badge brand mb">Protected payment</div>
+        <h3>Your money waits with you</h3>
+        <p class="small muted">Payment is held from the moment you order until you confirm the
+          order arrived. If it never arrives, it comes back to you rather than going to
+          the seller.</p>
+      </div>
+      <div class="card accent violet">
+        <div class="badge brand mb">Real help</div>
+        <h3>Something wrong? Say so</h3>
+        <p class="small muted">Report a problem from the order itself, add what you have, and
+          the case is worked through step by step — with the outcome recorded where it
+          cannot be changed afterwards.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="promo">
+      <div class="spread" style="flex-wrap:wrap;gap:var(--space-5)">
+        <div style="max-width:46ch">
+          <p class="eyebrow">For sellers</p>
+          <h2>Sell to buyers across the whole network</h2>
+          <p style="margin:0">
+            List once and reach every buyer on the network. Build a delivery record that
+            travels with you, and get paid as soon as an order is confirmed delivered.
+          </p>
+        </div>
+        <a class="btn large" href="/register.html">Open a seller account</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+$("#hero-search").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = e.target.querySelector("input").value.trim();
+  location.href = `/products.html${q ? `?q=${encodeURIComponent(q)}` : ""}`;
+});
+
+async function loadHeroFigure() {
+  const host = $("#hero-figure");
+  try {
+    const [products, sellers] = await Promise.all([
+      api("/api/products?sort=popular&page_size=1", { auth: false }),
+      api("/api/sellers?limit=1", { auth: false }),
+    ]);
+    const product = products.items[0];
+    const seller = sellers[0];
+    if (!product) { host.innerHTML = ""; return; }
+
+    const trust = await api(`/api/trust/seller/${seller.id}`, { auth: false }).catch(() => null);
+    const delivered = trust?.performance?.delivered_orders ?? trust?.successful_transactions ?? 0;
+
+    host.innerHTML = `
+      <div class="float-card" style="top:2%;left:0">
+        <div style="aspect-ratio:4/3;border-radius:10px;overflow:hidden">${productThumb(product)}</div>
+        <div class="small clamp-2" style="margin-top:8px;font-weight:560">${esc(product.name)}</div>
+        <div class="small muted">${fmt.money(product.price, product.currency)}</div>
+      </div>
+      <div class="float-card" style="top:26%;right:0">
+        <div class="cluster">${UI.sellerAssurance(seller.trust_score, seller.verification_status === "VERIFIED")
+          || `<span class="badge brand">Seller record</span>`}</div>
+        <div class="small" style="margin-top:8px;font-weight:560">${fmt.number(delivered)} orders delivered</div>
+        <div class="small muted">${esc(seller.business_name)}</div>
+        <div class="meter mt" style="height:6px"><span style="width:${Math.max(4, Math.min(100, seller.trust_score))}%"></span></div>
+      </div>
+      <div class="float-card" style="bottom:0;left:9%;width:250px">
+        <div class="small muted">Payment held until delivery</div>
+        <div class="small" style="font-weight:560;margin-top:4px">Released when you confirm the order arrived</div>
+        <div class="stepper mt">
+          <span class="step done"><span class="dot">✓</span></span><span class="bar done"></span>
+          <span class="step now"><span class="dot">2</span></span><span class="bar"></span>
+          <span class="step"><span class="dot">3</span></span>
+        </div>
+      </div>`;
+  } catch { host.innerHTML = ""; }
+}
+
+async function loadStats() {
+  try {
+    const summary = await api("/api/data-sources/summary", { auth: false });
+    const products = summary.records.products.total;
+    const sellers = summary.records.sellers.total;
+    $("#hero-stats").innerHTML = `
+      <div><div style="font-family:var(--font-display);font-size:var(--step-2);font-weight:660">${fmt.number(products)}</div>
+           <div class="small muted">listings</div></div>
+      <div style="width:1px;background:var(--border);margin:0 var(--space-3)"></div>
+      <div><div style="font-family:var(--font-display);font-size:var(--step-2);font-weight:660">${fmt.number(sellers)}</div>
+           <div class="small muted">sellers on the network</div></div>`;
+  } catch { $("#hero-stats").innerHTML = ""; }
+}
+
+async function loadCategories() {
+  try {
+    const rows = await api("/api/products/categories/summary", { auth: false });
+    $("#cat-chips").innerHTML = rows.slice(0, 7).map(c =>
+      `<a class="cattile" href="/products.html?category=${encodeURIComponent(c.category)}">
+         <span class="n">${esc(c.category)}</span>
+         <span class="c">${fmt.compact(c.products)} ${c.products === 1 ? "listing" : "listings"}</span>
+       </a>`).join("")
+      + `<a class="cattile all" href="/categories.html"><span class="n">All categories →</span></a>`;
+  } catch { $("#cat-chips").innerHTML = ""; }
+}
+
+async function loadPopular() {
+  const host = $("#popular");
+  host.innerHTML = UI.skeletonCards(8);
+  try {
+    const data = await api("/api/products?sort=popular&page_size=8", { auth: false });
+    host.innerHTML = data.items.length
+      ? data.items.map(p => UI.productCard(p)).join("")
+      : UI.empty({ title: "The catalogue is empty", text: "Run the ingestion pipeline to load it." });
+    UI.bindQuickAdd(host);
+  } catch (err) { host.innerHTML = UI.error(err.message); }
+}
+
+async function loadRecommendations() {
+  if (!Session.isAuthed || Session.role !== "BUYER") return;
+  try {
+    const data = await api("/api/recommendations?top_n=4");
+    if (!data.items.length) return;
+    $("#recs-section").hidden = false;
+    $("#recs").innerHTML = data.items.map(i => UI.productCard(i, { reason: i.reason })).join("");
+    UI.bindQuickAdd($("#recs"));
+  } catch { /* recommendations are never load-bearing for the page */ }
+}
+
+loadHeroFigure();
+loadStats();
+loadCategories();
+loadPopular();
+loadRecommendations();
+</script>
+</body>
 </html>

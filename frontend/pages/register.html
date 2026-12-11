@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create an account · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body class="auth-page">
+<div id="navbar"></div>
+
+<main id="main" class="container page" style="max-width:920px">
+  <div class="card raised" style="max-width:460px;margin-inline:auto">
+    <h1 style="font-size:var(--step-3)">Create your account</h1>
+    <p class="muted">Buy from sellers across the network, or open a shop of your own.</p>
+
+    <div class="row-tight mt-lg" role="tablist">
+      <button class="chip on" data-role="BUYER">I want to buy</button>
+      <button class="chip" data-role="SELLER">I want to sell</button>
+    </div>
+
+    <form class="stack mt" id="form">
+      <input type="hidden" id="role" value="BUYER">
+      <div>
+        <label for="name">Your name</label>
+        <input id="name" required minlength="2" autocomplete="name">
+      </div>
+      <div>
+        <label for="email">Email</label>
+        <input id="email" type="email" required autocomplete="email">
+      </div>
+      <div>
+        <label for="password">Password</label>
+        <input id="password" type="password" required minlength="8" autocomplete="new-password">
+        <p class="hint">At least 8 characters.</p>
+      </div>
+
+      <div id="seller-fields" class="stack hide">
+        <div>
+          <label for="business">Shop name</label>
+          <input id="business">
+        </div>
+        <div>
+          <label for="category">What do you mainly sell?</label>
+          <select id="category">
+            <option>Electronics</option>
+            <option>Fashion</option>
+            <option>Home &amp; Kitchen</option>
+            <option>Grocery</option>
+            <option>Books</option>
+            <option>Beauty &amp; Personal Care</option>
+            <option>Sports &amp; Fitness</option>
+            <option>Toys &amp; Baby</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="msg"></div>
+      <button class="btn block large" type="submit" id="submit">Create account</button>
+    </form>
+
+    <p class="small muted mt">Already with us? <a href="/login.html">Sign in</a></p>
+  </div>
+
+  <div class="card sunk mt" style="max-width:460px;margin-inline:auto">
+    <h4>About wallets</h4>
+    <p class="small muted" style="margin:0">
+      You can connect a wallet later, when you first pay for something. Only your public
+      wallet address is ever stored — this application has no way to ask for, or read, a
+      private key or recovery phrase.
+    </p>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+const HOME = { BUYER: "/", SELLER: "/seller-dashboard.html", ADMIN: "/admin-dashboard.html" };
+
+$$("[data-role]").forEach(button =>
+  button.addEventListener("click", () => {
+    $$("[data-role]").forEach(b => b.classList.remove("on"));
+    button.classList.add("on");
+    const role = button.dataset.role;
+    $("#role").value = role;
+    $("#seller-fields").classList.toggle("hide", role !== "SELLER");
+    $("#business").required = role === "SELLER";
+  }));
+
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const button = $("#submit");
+  button.disabled = true;
+  button.innerHTML = '<span class="spinner"></span> Creating your account…';
+  $("#msg").innerHTML = "";
+  const role = $("#role").value;
+  const body = {
+    name: $("#name").value.trim(),
+    email: $("#email").value.trim(),
+    password: $("#password").value,
+    role,
+  };
+  if (role === "SELLER") {
+    body.business_name = $("#business").value.trim();
+    body.category = $("#category").value;
+  }
+  try {
+    const res = await api("/api/auth/register", { method: "POST", auth: false, body });
+    Session.save(res.access_token, res.user, res.seller_id);
+    location.href = HOME[res.user.role] || "/";
+  } catch (err) {
+    $("#msg").innerHTML = UI.error(err.message);
+    button.disabled = false;
+    button.textContent = "Create account";
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+{
+  "track": "A",
+  "dataset": {
+    "name": "Credit Card Fraud Detection (ULB / Worldline, 2013)",
+    "source_url": "https://raw.githubusercontent.com/nsethi31/Kaggle-Data-Credit-Card-Fraud-Detection/master/creditcard.csv",
+    "real_data": true,
+    "rows": 283726,
+    "fraud_rows": 473,
+    "legitimate_rows": 283253,
+    "fraud_rate_percent": 0.1667,
+    "imbalance_ratio": 598.8,
+    "amount_mean_legit": 88.41,
+    "amount_mean_fraud": 123.87,
+    "amount_median_legit": 22.0,
+    "amount_median_fraud": 9.82,
+    "time_span_hours": 48.0
+  },
+  "protocol": {
+    "test_size": 0.2,
+    "stratified": true,
+    "random_state": 42,
+    "decision_threshold": 0.5,
+    "imbalance_handling": "class_weight (LR), SMOTE inside pipeline (RF), scale_pos_weight (XGBoost)",
+    "leakage_controls": "split before fit; scaler and SMOTE fitted on the training fold only; test fold keeps its natural 0.17% fraud rate"
+  },
+  "majority_class_baseline_accuracy": 0.9983258731892997,
+  "results": [
+    {
+      "model": "LogisticRegression",
+      "accuracy": 0.9749409650019385,
+      "precision": 0.055592766242464835,
+      "recall": 0.8736842105263158,
+      "f1": 0.10453400503778337,
+      "roc_auc": 0.9658225013912516,
+      "pr_auc": 0.6850704197331047,
+      "confusion_matrix": {
+        "true_negative": 55241,
+        "false_positive": 1410,
+        "false_negative": 12,
+        "true_positive": 83
+      },
+      "fit_seconds": 1.82
+    },
+    {
+      "model": "RandomForest",
+      "accuracy": 0.9993303492757198,
+      "precision": 0.7938144329896907,
+      "recall": 0.8105263157894737,
+      "f1": 0.8020833333333334,
+      "roc_auc": 0.9794046465477917,
+      "pr_auc": 0.8103434494427656,
+      "confusion_matrix": {
+        "true_negative": 56631,
+        "false_positive": 20,
+        "false_negative": 18,
+        "true_positive": 77
+      },
+      "fit_seconds": 364.71
+    },
+    {
+      "model": "XGBoost",
+      "accuracy": 0.9995241955380115,
+      "precision": 0.9358974358974359,
+      "recall": 0.7684210526315789,
+      "f1": 0.8439306358381503,
+      "roc_auc": 0.9746223646351763,
+      "pr_auc": 0.8225352088608933,
+      "confusion_matrix": {
+        "true_negative": 56646,
+        "false_positive": 5,
+        "false_negative": 22,
+        "true_positive": 73
+      },
+      "fit_seconds": 8.06
+    }
+  ],
+  "selected_model": "XGBoost",
+  "selection_criterion": "highest PR-AUC",
+  "kpi_accuracy_target": 0.85,
+  "kpi_accuracy_met": true,
+  "model_version": "creditcard-benchmark-v1-XGBoost",
+  "generated_at": "2026-09-24T13:19:15.750976+00:00"
+}

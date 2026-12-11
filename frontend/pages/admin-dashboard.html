@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · Vipani admin</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <div class="shell">
+    <aside id="sidebar"></aside>
+    <div class="stack-lg">
+      <div>
+        <h1>Network overview</h1>
+        <p class="muted">Every figure here is counted from the live database.</p>
+      </div>
+
+      <div class="grid grid-4" id="stats"></div>
+
+      <div class="split rail-sm">
+        <section class="stack-lg">
+          <div class="card">
+            <div class="panel-title"><h3>Settlement network</h3><span id="chain-badge"></span></div>
+            <div id="chain"></div>
+          </div>
+
+          <div class="card">
+            <div class="panel-title"><h3>Recent accounts</h3></div>
+            <div id="users"></div>
+          </div>
+        </section>
+
+        <aside class="rail stack">
+          <div class="card">
+            <h3>Order-risk model</h3>
+            <div id="model" class="mt"></div>
+          </div>
+          <div class="card sunk">
+            <h4>Where the data comes from</h4>
+            <p class="small muted">The catalogue and every seller record were imported from
+              licensed public datasets, each with its file checksum recorded.</p>
+            <a class="btn secondary small mt" href="/data-sources.html">Open the register</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+renderSidebar();
+
+const stat = (label, value, sub) => `
+  <div class="stat"><div class="label">${esc(label)}</div>
+  <div class="value">${value}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}</div>`;
+
+async function load() {
+  if (!requireRole("ADMIN")) return;
+  $("#stats").innerHTML = `<div class="stat">${UI.skeletonLines(2)}</div>`.repeat(4);
+
+  try {
+    const [overview, chain, model, users] = await Promise.all([
+      api("/api/analytics/overview"),
+      api("/api/analytics/blockchain"),
+      api("/api/fraud/model-info"),
+      api("/api/admin/users?limit=200"),
+    ]);
+
+    const value = Object.entries(overview.transaction_value_by_currency || {});
+    $("#stats").innerHTML = [
+      stat("Listings", fmt.number(overview.total_products),
+           `${fmt.number(overview.total_sellers)} sellers`),
+      stat("Accounts", fmt.number(overview.total_users),
+           `${fmt.number(overview.total_buyers)} buyers`),
+      stat("Orders", fmt.number(overview.total_orders),
+           overview.fraud_flagged_orders
+             ? `${fmt.number(overview.fraud_flagged_orders)} held for review` : "none held"),
+      stat("Settled value", value.length
+             ? value.map(([c, v]) => fmt.money(v, c)).join(" · ") : fmt.money(0),
+           "totals kept per currency"),
+    ].join("");
+
+    $("#chain-badge").innerHTML = chain.connected
+      ? `<span class="badge green">Connected</span>`
+      : `<span class="badge red">Offline</span>`;
+    $("#chain").innerHTML = `
+      <dl class="kv">
+        <dt>Network</dt><dd>${esc(chain.network)} <span class="faint">· chain ${chain.chain_id}</span></dd>
+        <dt>Trust registry</dt><dd class="mono small">${esc(chain.trust_registry || "—")}</dd>
+        <dt>Escrow</dt><dd class="mono small">${esc(chain.escrow || "—")}</dd>
+        <dt>On-chain writes</dt><dd class="tnum">${fmt.number(chain.total_onchain_writes ?? 0)}</dd>
+        <dt>Gas used</dt><dd class="tnum">${fmt.tech(chain.total_gas_used ?? 0)}</dd>
+        <dt>Confirmation time</dt>
+        <dd>${chain.processing_seconds?.samples
+              ? `${fmt.seconds(chain.processing_seconds.mean)} average
+                 <span class="faint">over ${fmt.number(chain.processing_seconds.samples)}
+                 writes (${fmt.seconds(chain.processing_seconds.min)}–${fmt.seconds(chain.processing_seconds.max)})</span>`
+              : '<span class="faint">no writes measured yet</span>'}</dd>
+      </dl>
+      ${chain.network === "ganache" ? `
+        <p class="small muted mt">This is a local development chain. Confirmation times here
+          are not comparable with a public network, and the interface never presents them
+          as if they were.</p>` : ""}`;
+
+    $("#model").innerHTML = `
+      <div class="spread">
+        <span class="small muted">Status</span>
+        ${model.loaded ? `<span class="badge green">Trained model in use</span>`
+                       : `<span class="badge red">Fallback rules</span>`}
+      </div>
+      <dl class="kv mt small">
+        <dt>Version</dt><dd class="mono" style="font-size:.72rem">${esc(model.model_version)}</dd>
+        <dt>Predicts</dt><dd>${esc(model.predicts || "—")}</dd>
+        <dt>Features</dt><dd class="tnum">${model.feature_count}</dd>
+        <dt>Calibrated</dt><dd>${model.probability_calibrated ? "yes" : "no"}</dd>
+      </dl>
+      <p class="small muted mt">${esc(model.trained_on || "")}</p>
+      <a class="btn secondary small mt" href="/admin-fraud.html">Risk dashboard</a>`;
+
+    const recent = users.slice(0, 8);
+    $("#users").innerHTML = recent.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Role</th><th>Wallet</th><th>Joined</th></tr></thead>
+          <tbody>${recent.map(u => `
+            <tr>
+              <td>${esc(u.name)}<div class="small muted">${esc(u.email)}</div></td>
+              <td><span class="badge grey">${esc((u.role || "").toLowerCase())}</span></td>
+              <td class="mono small">${u.wallet_address
+                ? esc(fmt.shortHash(u.wallet_address, 8, 6)) : '<span class="faint">not linked</span>'}</td>
+              <td class="small muted">${fmt.date(u.created_at)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>` : UI.empty({ title: "No accounts" });
+  } catch (err) {
+    $("#stats").innerHTML = UI.error(err.message);
+  }
+}
+load();
+</script>
+</body>
+</html>

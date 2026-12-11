@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My orders · Vipani</title>
+<link rel="stylesheet" href="/css/style.css?v=20261106f">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="navbar"></div>
+
+<main id="main" class="container page-tight">
+  <h1>Your orders</h1>
+  <div class="tabs" id="tabs">
+    <button class="on" data-filter="all">All</button>
+    <button data-filter="open">In progress</button>
+    <button data-filter="done">Completed</button>
+    <button data-filter="attention">Needs attention</button>
+  </div>
+  <div id="list"></div>
+</main>
+
+<div id="footer"></div>
+<script src="/js/wallet.js?v=20261106f"></script>
+<script src="/js/app.js?v=20261106f"></script>
+<script>
+let orders = [];
+let filter = "all";
+
+const OPEN = ["AWAITING_PAYMENT", "CONFIRMED", "SHIPPED", "DELIVERED", "CREATED"];
+const DONE = ["COMPLETED", "REFUNDED", "CANCELLED"];
+const ATTENTION = ["FRAUD_FLAGGED", "DISPUTED", "AWAITING_PAYMENT"];
+
+/* A step index for the delivery timeline, so an order's progress reads as a
+   journey rather than as a status code. */
+function stepOf(status) {
+  return { CREATED: 0, AWAITING_PAYMENT: 0, CONFIRMED: 1, SHIPPED: 2,
+           DELIVERED: 3, COMPLETED: 4 }[status] ?? 0;
+}
+
+function headline(order) {
+  return {
+    AWAITING_PAYMENT: "Waiting for your payment",
+    CONFIRMED: "Paid — waiting for the seller to ship",
+    SHIPPED: "On its way",
+    DELIVERED: "Delivered — confirm when you have it",
+    COMPLETED: "Completed",
+    CANCELLED: "Cancelled",
+    REFUNDED: "Refunded",
+    DISPUTED: "We're looking into your issue",
+    FRAUD_FLAGGED: "Paused for a check",
+    CREATED: "Just placed",
+  }[order.status] || order.status;
+}
+
+function card(o) {
+  const step = stepOf(o.status);
+  const labels = ["Placed", "Paid", "Shipped", "Delivered", "Done"];
+  return `
+    <a class="card mb" href="/order-detail.html?id=${o.id}" style="display:block;text-decoration:none;color:inherit">
+      <div class="spread">
+        <div class="cluster grow">
+          <div style="width:56px;height:56px;border-radius:11px;overflow:hidden;flex:none">
+            ${thumbArt(o.product_name || String(o.id), o.product_name || "")}
+          </div>
+          <div class="grow">
+            <div style="font-weight:560" class="clamp-2">${esc(o.product_name || "Order")}</div>
+            <div class="small muted">Order #${o.id} · ${esc(o.seller_name || "")} ·
+              ${fmt.money(o.amount, o.currency)} · ${fmt.relative(o.created_at)}</div>
+          </div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:540;font-size:var(--step--1)">${esc(headline(o))}</div>
+          ${o.status === "FRAUD_FLAGGED" || o.status === "DISPUTED"
+            ? UI.statusBadge(o.status) : ""}
+        </div>
+      </div>
+      ${DONE.includes(o.status) || o.status === "FRAUD_FLAGGED" ? "" : `
+        <div class="stepper mt">
+          ${labels.map((label, i) => `
+            <span class="step ${i < step ? "done" : i === step ? "now" : ""}">
+              <span class="dot">${i < step ? "✓" : i + 1}</span>
+              <span class="hide-sm">${esc(label)}</span>
+            </span>${i < labels.length - 1 ? `<span class="bar ${i < step ? "done" : ""}"></span>` : ""}`).join("")}
+        </div>`}
+    </a>`;
+}
+
+function paint() {
+  const host = $("#list");
+  const shown = orders.filter(o =>
+    filter === "all" ? true
+    : filter === "open" ? OPEN.includes(o.status)
+    : filter === "done" ? DONE.includes(o.status)
+    : ATTENTION.includes(o.status));
+
+  host.innerHTML = shown.length
+    ? shown.map(card).join("")
+    : UI.empty({
+        title: orders.length ? "Nothing here" : "No orders yet",
+        text: orders.length ? "Try another tab." : "When you buy something, it will show up here.",
+        action: orders.length ? "" : '<a class="btn" href="/products.html">Start exploring</a>',
+      });
+}
+
+$$("#tabs button").forEach(button =>
+  button.addEventListener("click", () => {
+    $$("#tabs button").forEach(b => b.classList.remove("on"));
+    button.classList.add("on");
+    filter = button.dataset.filter;
+    paint();
+  }));
+
+async function load() {
+  if (!requireRole("BUYER")) return;
+  $("#list").innerHTML = `<div class="card mb">${UI.skeletonLines(2)}</div>`.repeat(3);
+  try {
+    orders = await api("/api/orders");
+    paint();
+  } catch (err) {
+    $("#list").innerHTML = UI.error(err.message);
+  }
+}
+load();
+</script>
+</body>
+</html>
